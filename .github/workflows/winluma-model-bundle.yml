@@ -26,7 +26,7 @@ jobs:
           set -euxo pipefail
           python -m pip install --upgrade pip
           python -m pip install 'huggingface_hub==0.36.0'
-          mkdir -p bundle/models bundle/wheels
+          mkdir -p bundle/models bundle/wheels bundle/manifests
           python - <<'PY'
           from huggingface_hub import snapshot_download
           models = {
@@ -51,13 +51,47 @@ jobs:
             'transformers==4.57.1' \
             'tokenizers==0.22.1' \
             'sacremoses==0.1.1'
-          find bundle -type f -print0 | sort -z | xargs -0 sha256sum > bundle/SHA256SUMS.txt
-          du -sh bundle bundle/models/* bundle/wheels
-      - name: Upload bundle
+          for d in bundle/models/* bundle/wheels; do
+            n="$(basename "$d")"
+            find "$d" -type f -print0 | sort -z | xargs -0 sha256sum > "bundle/manifests/${n}.sha256.txt"
+          done
+          du -sh bundle/models/* bundle/wheels
+      - name: Upload Indic model
         uses: actions/upload-artifact@v4
         with:
-          name: winluma-translation-models
-          path: bundle
+          name: winluma-model-en-inc
+          path: bundle/models/opus-mt-en-inc
           compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - name: Upload Malay-Indonesian model
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-model-en-map
+          path: bundle/models/opus-mt-en-map
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - name: Upload Tagalog model
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-model-en-tl
+          path: bundle/models/opus-mt-en-tl
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - name: Upload offline wheels
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-transformers-wheels
+          path: bundle/wheels
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - name: Upload manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-model-manifests
+          path: bundle/manifests
           retention-days: 1
           if-no-files-found: error
