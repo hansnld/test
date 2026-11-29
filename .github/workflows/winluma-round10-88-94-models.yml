@@ -1,0 +1,87 @@
+name: Winluma Round10 88-94 models
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-round10-88-94-models.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  model:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - locale: ary-MA
+            candidates: 'Helsinki-NLP/opus-mt-en-ary,Helsinki-NLP/opus-mt-en-ar,Helsinki-NLP/opus-mt-en-ara'
+          - locale: arq-DZ
+            candidates: 'Helsinki-NLP/opus-mt-en-arq,Helsinki-NLP/opus-mt-en-ar,Helsinki-NLP/opus-mt-en-ara'
+          - locale: su-ID
+            candidates: 'Helsinki-NLP/opus-mt-en-sun,Helsinki-NLP/opus-mt-en-su,Helsinki-NLP/opus-mt-en-map'
+          - locale: or-IN
+            candidates: 'Helsinki-NLP/opus-mt-en-ori,Helsinki-NLP/opus-mt-en-or,Helsinki-NLP/opus-mt-en-inc'
+          - locale: ceb-PH
+            candidates: 'Helsinki-NLP/opus-mt-en-ceb,Helsinki-NLP/opus-mt-en-map,Helsinki-NLP/opus-mt-en-mul'
+          - locale: as-IN
+            candidates: 'Helsinki-NLP/opus-mt-en-asm,Helsinki-NLP/opus-mt-en-as,Helsinki-NLP/opus-mt-en-inc'
+          - locale: xh-ZA
+            candidates: 'Helsinki-NLP/opus-mt-en-xho,Helsinki-NLP/opus-mt-en-xh,Helsinki-NLP/opus-mt-en-mul'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download first available translation model
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          CANDIDATES: ${{ matrix.candidates }}
+          LOCALE: ${{ matrix.locale }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'huggingface_hub==0.36.0'
+          mkdir -p model
+          python - <<'PY'
+          import os
+          from huggingface_hub import model_info, snapshot_download
+          candidates = [x.strip() for x in os.environ['CANDIDATES'].split(',') if x.strip()]
+          selected = None
+          info = None
+          errors = []
+          for repo in candidates:
+              try:
+                  info = model_info(repo)
+                  selected = repo
+                  break
+              except Exception as exc:
+                  errors.append(f'{repo}: {exc}')
+          if selected is None:
+              raise RuntimeError('No candidate model exists:\n' + '\n'.join(errors))
+          names = {s.rfilename for s in info.siblings}
+          weight = 'model.safetensors' if 'model.safetensors' in names else 'pytorch_model.bin'
+          patterns = [
+              'config.json', 'generation_config.json', 'metadata.json',
+              weight, 'source.spm', 'target.spm', 'tokenizer_config.json',
+              'special_tokens_map.json', 'vocab.json', 'README.md',
+          ]
+          print(f'Selected {selected} with {weight}', flush=True)
+          snapshot_download(repo_id=selected, local_dir='model', allow_patterns=patterns)
+          with open('model/UPSTREAM_MODEL.txt', 'w', encoding='utf-8') as f:
+              f.write(selected + '\n')
+          with open('model/LOCALE.txt', 'w', encoding='utf-8') as f:
+              f.write(os.environ['LOCALE'] + '\n')
+          PY
+          find model -type f -print0 | sort -z | xargs -0 sha256sum > model/SHA256SUMS.txt
+          du -sh model
+      - name: Upload model
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-r10-${{ matrix.locale }}
+          path: model
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
