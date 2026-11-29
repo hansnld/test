@@ -1,0 +1,68 @@
+name: Winluma final 15 translation models
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-final15-models.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  model:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - key: dv
+            repo: alakxender/mt5-dhivehi-word-parallel
+          - key: ak
+            repo: malinali-app/opus-mt-en-tw
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download model snapshot
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          MODEL_REPO: ${{ matrix.repo }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'huggingface_hub==0.36.0'
+          mkdir -p model
+          python - <<'PY'
+          import os
+          from huggingface_hub import model_info, snapshot_download
+          repo = os.environ['MODEL_REPO']
+          info = model_info(repo)
+          names = {s.rfilename for s in info.siblings}
+          patterns = [
+              'config.json', 'generation_config.json', 'tokenizer_config.json',
+              'special_tokens_map.json', 'spiece.model', 'sentencepiece.bpe.model',
+              'source.spm', 'target.spm', 'vocab.json', 'tokenizer.json',
+              'model.safetensors', 'pytorch_model.bin', 'README.md', 'LICENSE*'
+          ]
+          print('Available relevant files:', sorted(n for n in names if any(n.endswith(x) or n.startswith('LICENSE') for x in ['.json','.model','.spm','.bin','.safetensors'])), flush=True)
+          snapshot_download(repo_id=repo, local_dir='model', allow_patterns=patterns)
+          with open('model/UPSTREAM_MODEL.txt','w',encoding='utf-8') as f:
+              f.write(repo+'\n')
+          PY
+          find model -type f -size +1500M -print0 | while IFS= read -r -d '' f; do
+            split -b 1400M -d -a 3 "$f" "$f.part-"
+            printf '%s\n' "$(basename "$f")" > "$f.REASSEMBLE"
+            rm "$f"
+          done
+          find model -type f -print0 | sort -z | xargs -0 sha256sum > model/SHA256SUMS.txt
+          du -sh model
+      - name: Upload model
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-final15-${{ matrix.key }}
+          path: model
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
