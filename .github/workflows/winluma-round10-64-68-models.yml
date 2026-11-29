@@ -24,9 +24,12 @@ jobs:
         run: |
           set -euxo pipefail
           python -m pip install 'huggingface_hub==0.36.0' 'ctranslate2==4.9.1' 'sentencepiece==0.2.1'
-          mkdir -p source output
+          mkdir -p source output/runtime
           python - <<'PY'
+          import json
+          from pathlib import Path
           from huggingface_hub import snapshot_download
+
           snapshot_download(
               repo_id='HPLT/translate-en-ne-v2.0-hplt_opus',
               local_dir='source',
@@ -37,17 +40,30 @@ jobs:
                   'model.en-ne.vocab',
               ],
           )
+
+          vocab_path = Path('source/model.en-ne.vocab')
+          yaml_path = Path('source/model.en-ne.vocab.yml')
+          lines = []
+          for index, line in enumerate(vocab_path.read_text(encoding='utf-8').splitlines()):
+              if not line:
+                  continue
+              token = line.split('\t', 1)[0]
+              lines.append(f'{json.dumps(token, ensure_ascii=False)}: {index}')
+          yaml_path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+          print(f'Converted {len(lines)} vocabulary rows to Marian YAML format')
           PY
           ct2-marian-converter \
             --model_path source/model.npz.best-chrf.npz \
-            --vocab_paths source/model.en-ne.vocab source/model.en-ne.vocab \
+            --vocab_paths source/model.en-ne.vocab.yml source/model.en-ne.vocab.yml \
             --output_dir output/model \
             --quantization int8
           cp source/model.en-ne.spm output/model.en-ne.spm
           cp source/README.md output/UPSTREAM_README.md
           printf '%s\n' 'HPLT/translate-en-ne-v2.0-hplt_opus' > output/UPSTREAM_MODEL.txt
+          python -m pip download --only-binary=:all: --dest output/runtime \
+            'ctranslate2==4.9.1' 'sentencepiece==0.2.1'
           find output -type f -print0 | sort -z | xargs -0 sha256sum > output/SHA256SUMS.txt
-          du -sh source output
+          du -sh source output output/model output/runtime
       - name: Upload converted Nepali translation model
         uses: actions/upload-artifact@v4
         with:
