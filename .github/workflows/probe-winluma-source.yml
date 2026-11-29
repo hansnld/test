@@ -1,0 +1,54 @@
+name: Probe Winluma public source paths
+
+on:
+  push:
+    paths:
+      - '.github/workflows/probe-winluma-source.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe public paths
+        shell: bash
+        run: |
+          set -u
+          paths=(
+            '/'
+            '/health'
+            '/winluma_private/resources/interface/ad_delivery.json'
+            '/resources/interface/ad_delivery.json'
+            '/private/resources/interface/ad_delivery.json'
+            '/app/resources/interface/ad_delivery.json'
+            '/assets/resources/interface/ad_delivery.json'
+            '/downloads/Winluma_Full_Site_Update_v0.104.0.zip'
+            '/updates/Winluma_Full_Site_Update_v0.104.0.zip'
+            '/Winluma_Full_Site_Update_v0.104.0.zip'
+          )
+          : > winluma-probe-report.txt
+          for path in "${paths[@]}"; do
+            url="https://winluma.com${path}"
+            {
+              echo "URL: $url"
+              curl -k -sS -L --max-time 30 -o /tmp/body -D /tmp/headers -w 'HTTP=%{http_code}\nTYPE=%{content_type}\nSIZE=%{size_download}\nFINAL=%{url_effective}\n' "$url" || true
+              grep -Ei '^(HTTP/|content-type:|content-length:|location:|server:)' /tmp/headers || true
+              echo 'BODY:'
+              head -c 500 /tmp/body 2>/dev/null | tr '\000' '?' || true
+              echo
+              echo '-----'
+            } >> winluma-probe-report.txt 2>&1
+          done
+          cat winluma-probe-report.txt
+      - name: Commit report
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add winluma-probe-report.txt
+          git commit -m 'Add Winluma public path probe report' || exit 0
+          git push
