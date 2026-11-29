@@ -1,0 +1,49 @@
+name: Winluma OAI file probe
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-oai-file-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe candidate file endpoints
+        shell: bash
+        env:
+          FILE_ID: file_000000005c6c81f4b1628dcd824096f4
+        run: |
+          set -euxo pipefail
+          rm -rf oai-file-probe
+          mkdir -p oai-file-probe
+          cat > oai-file-probe/urls.txt <<EOF
+          https://files.oaiusercontent.com/${FILE_ID}
+          https://files.oaiusercontent.com/${FILE_ID}/raw
+          https://chatgpt.com/backend-api/files/${FILE_ID}
+          https://chatgpt.com/backend-api/files/${FILE_ID}/download
+          https://chat.openai.com/backend-api/files/${FILE_ID}
+          https://chat.openai.com/backend-api/files/${FILE_ID}/download
+          https://api.openai.com/v1/files/${FILE_ID}/content
+          EOF
+          n=0
+          while IFS= read -r url; do
+            n=$((n+1))
+            curl -k -L --max-time 30 --range 0-1023 -D "oai-file-probe/${n}.headers" -o "oai-file-probe/${n}.body" "$url" || true
+            printf '%s\n' "$url" > "oai-file-probe/${n}.url"
+          done < oai-file-probe/urls.txt
+          find oai-file-probe -type f -printf '%f %s bytes\n' | sort > oai-file-probe/files.txt
+      - name: Commit probe results
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add oai-file-probe
+          git commit -m 'Store OAI file endpoint probe' || exit 0
+          git push
