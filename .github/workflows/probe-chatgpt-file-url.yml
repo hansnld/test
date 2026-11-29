@@ -7,12 +7,13 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Probe candidate file endpoints
         shell: bash
         run: |
@@ -28,6 +29,7 @@ jobs:
             "https://chat.openai.com/backend-api/files/${FILE_ID}/download"
           )
           i=0
+          : > probe/report.txt
           for url in "${urls[@]}"; do
             i=$((i+1))
             {
@@ -43,9 +45,13 @@ jobs:
               echo '-----'
             } >> probe/report.txt 2>&1
           done
-          cat probe/report.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: chatgpt-file-url-probe
-          path: probe
-          retention-days: 1
+          cp probe/report.txt probe-report.txt
+          cat probe-report.txt
+      - name: Commit report
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add probe-report.txt
+          git commit -m 'Add ChatGPT file URL probe report' || exit 0
+          git push
