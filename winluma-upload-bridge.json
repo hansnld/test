@@ -1,0 +1,29 @@
+{
+  "format": "winluma.encrypted-upload-bridge.v2",
+  "run_id": 46288037475,
+  "batch_locales": [
+    "ary-MA",
+    "arq-DZ",
+    "su-ID",
+    "or-IN"
+  ],
+  "url": "https://submitting-ict-millennium-direct.trycloudflare.com",
+  "token": "6339721dc702ce318d4207647209ce7ca5269a60a4928f94",
+  "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxPpfYectxXE21/Pt+xh3\nVYpo5SvvHrIgCVNRrzRNcJp4B5BTzDiTAVUrIy98iZWPoEoBz4nlorEERUc3YMLo\nskanysoodGk8JQj616MhwBMnkhw45ztjYFL3tyxLLITVpqI/OfneAGLDkNndzSSY\nHo2wdlBYiV9IV9hTao/YLDJRY715TfkbBQesDo3orLRIYIrRy6FWkLKVQDLHtk1C\nsjcR9uvxKTVkLYrvN4C5vO6G8LstLAlEqpWIPbtMrUcuZV6LKUm1HOogIcwhvFgt\n1du1gyqnGCMOkKrGt3VGNkR+wI7swr2uTBhzot3WxPZD8PEft0bSa1Ep9a1VdhzU\n1wIDAQAB\n-----END PUBLIC KEY-----\n",
+  "expected": {
+    "first87.zip": {
+      "size": 45616631,
+      "sha256": "7310110a9c5926724f448039de03f9d6863bf5bdea1d39c98c9405b2983f0a08"
+    },
+    "assignment.zip": {
+      "size": 63120310
+    },
+    "v103.zip": {
+      "size": 84697189
+    },
+    "runtime.zip": {
+      "size": 40740237
+    }
+  },
+  "expires_after_unix": 1795976400
+}
