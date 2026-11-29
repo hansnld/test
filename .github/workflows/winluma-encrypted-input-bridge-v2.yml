@@ -1,0 +1,252 @@
+name: Winluma encrypted input bridge v2
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-encrypted-input-bridge-v2.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  receive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare encrypted receiver
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'cryptography>=43,<47'
+          mkdir -p /tmp/winluma-upload /tmp/winluma-inputs
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /tmp/winluma-private.pem
+          openssl pkey -in /tmp/winluma-private.pem -pubout -out /tmp/winluma-public.pem
+          openssl rand -hex 24 > /tmp/winluma-token
+          cat > /tmp/winluma_receiver.py <<'PY'
+          import json, re
+          from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+          from pathlib import Path
+          from urllib.parse import unquote
+
+          token = Path('/tmp/winluma-token').read_text().strip()
+          out = Path('/tmp/winluma-upload')
+          expected = {
+              'first87.zip': 45616631,
+              'assignment.zip': 63120310,
+              'v103.zip': 84697189,
+              'runtime.zip': 40740237,
+          }
+
+          class Handler(BaseHTTPRequestHandler):
+              def cors(self):
+                  self.send_header('Access-Control-Allow-Origin', '*')
+                  self.send_header('Access-Control-Allow-Methods', 'POST, OPTIONS, GET')
+                  self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Encrypted-Key, X-IV, X-SHA256, X-Plain-Size')
+              def reply(self, status, payload):
+                  body = json.dumps(payload).encode()
+                  self.send_response(status)
+                  self.send_header('Content-Type', 'application/json')
+                  self.send_header('Content-Length', str(len(body)))
+                  self.cors()
+                  self.end_headers()
+                  self.wfile.write(body)
+              def do_OPTIONS(self):
+                  self.send_response(204)
+                  self.cors()
+                  self.end_headers()
+              def do_GET(self):
+                  self.reply(200, {'ok': True, 'received': sorted(p.stem for p in out.glob('*.json'))}) if self.path == '/health' else self.reply(404, {'error': 'not found'})
+              def do_POST(self):
+                  match = re.fullmatch(r'/upload/([^/]+)/([^/]+)', self.path)
+                  if not match or match.group(1) != token:
+                      self.reply(404, {'error': 'not found'})
+                      return
+                  name = unquote(match.group(2))
+                  if name not in expected:
+                      self.reply(400, {'error': 'unexpected name'})
+                      return
+                  try:
+                      length = int(self.headers.get('Content-Length', '0'))
+                  except ValueError:
+                      length = 0
+                  if length <= 0 or length > expected[name] + 1024 * 1024:
+                      self.reply(400, {'error': 'invalid encrypted length', 'length': length})
+                      return
+                  meta = {
+                      'encrypted_key': self.headers.get('X-Encrypted-Key', ''),
+                      'iv': self.headers.get('X-IV', ''),
+                      'sha256': self.headers.get('X-SHA256', ''),
+                      'plain_size': self.headers.get('X-Plain-Size', ''),
+                  }
+                  if not all(meta.values()):
+                      self.reply(400, {'error': 'missing encryption metadata'})
+                      return
+                  temp = out / (name + '.enc.tmp')
+                  final = out / (name + '.enc')
+                  remaining = length
+                  with temp.open('wb') as stream:
+                      while remaining:
+                          chunk = self.rfile.read(min(1024 * 1024, remaining))
+                          if not chunk:
+                              break
+                          stream.write(chunk)
+                          remaining -= len(chunk)
+                  if remaining:
+                      temp.unlink(missing_ok=True)
+                      self.reply(400, {'error': 'short body', 'remaining': remaining})
+                      return
+                  temp.replace(final)
+                  (out / (name + '.json')).write_text(json.dumps(meta, indent=2))
+                  self.reply(200, {'ok': True, 'name': name, 'encrypted_size': final.stat().st_size})
+              def log_message(self, fmt, *args):
+                  print('%s - %s' % (self.address_string(), fmt % args), flush=True)
+
+          ThreadingHTTPServer(('127.0.0.1', 8000), Handler).serve_forever()
+          PY
+          nohup python /tmp/winluma_receiver.py > /tmp/winluma-receiver.log 2>&1 &
+
+      - name: Start temporary Cloudflare tunnel
+        shell: bash
+        run: |
+          set -euxo pipefail
+          curl -L --retry 4 --retry-delay 3 -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cloudflared
+          nohup /tmp/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8000 > /tmp/cloudflared.log 2>&1 &
+          for i in $(seq 1 90); do
+            url=$(grep -Eo 'https://[-a-z0-9]+\.trycloudflare\.com' /tmp/cloudflared.log | head -1 || true)
+            if [ -n "$url" ]; then
+              printf '%s' "$url" > /tmp/winluma-url
+              break
+            fi
+            sleep 2
+          done
+          test -s /tmp/winluma-url
+          url=$(cat /tmp/winluma-url)
+          for i in $(seq 1 90); do
+            if curl -fsS --max-time 10 "$url/health"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/cloudflared.log
+          exit 1
+
+      - name: Publish one-time bridge information
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          import json, os, time
+          from pathlib import Path
+          payload = {
+              'format': 'winluma.encrypted-upload-bridge.v2',
+              'run_id': int(os.environ['GITHUB_RUN_ID']),
+              'batch_locales': ['ary-MA', 'arq-DZ', 'su-ID', 'or-IN'],
+              'url': Path('/tmp/winluma-url').read_text(),
+              'token': Path('/tmp/winluma-token').read_text().strip(),
+              'public_key_pem': Path('/tmp/winluma-public.pem').read_text(),
+              'expected': {
+                  'first87.zip': {'size': 45616631, 'sha256': '7310110a9c5926724f448039de03f9d6863bf5bdea1d39c98c9405b2983f0a08'},
+                  'assignment.zip': {'size': 63120310},
+                  'v103.zip': {'size': 84697189},
+                  'runtime.zip': {'size': 40740237},
+              },
+              'expires_after_unix': int(time.time()) + 4200,
+          }
+          Path('winluma-upload-bridge.json').write_text(json.dumps(payload, indent=2) + '\n')
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git pull --rebase
+          git add winluma-upload-bridge.json
+          git commit -m 'Publish temporary encrypted Winluma upload bridge v2'
+          git push
+
+      - name: Wait for four encrypted archives
+        shell: bash
+        run: |
+          set -euxo pipefail
+          for i in $(seq 1 840); do
+            count=$(find /tmp/winluma-upload -maxdepth 1 -name '*.enc' | wc -l)
+            [ "$count" -eq 4 ] && exit 0
+            [ $((i % 30)) -eq 0 ] && echo "Waiting: received $count of 4"
+            sleep 5
+          done
+          exit 1
+
+      - name: Decrypt and verify archives
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          import base64, hashlib, json
+          from pathlib import Path
+          from cryptography.hazmat.primitives import hashes, serialization
+          from cryptography.hazmat.primitives.asymmetric import padding
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+          expected = {
+              'first87.zip': (45616631, '7310110a9c5926724f448039de03f9d6863bf5bdea1d39c98c9405b2983f0a08'),
+              'assignment.zip': (63120310, None),
+              'v103.zip': (84697189, None),
+              'runtime.zip': (40740237, None),
+          }
+          private_key = serialization.load_pem_private_key(Path('/tmp/winluma-private.pem').read_bytes(), password=None)
+          source = Path('/tmp/winluma-upload')
+          destination = Path('/tmp/winluma-inputs')
+          report = {}
+          for name, (size, known_sha) in expected.items():
+              meta = json.loads((source / (name + '.json')).read_text())
+              wrapped = base64.b64decode(meta['encrypted_key'])
+              key = private_key.decrypt(wrapped, padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
+              plaintext = AESGCM(key).decrypt(base64.b64decode(meta['iv']), (source / (name + '.enc')).read_bytes(), None)
+              actual_sha = hashlib.sha256(plaintext).hexdigest()
+              if len(plaintext) != size or int(meta['plain_size']) != size:
+                  raise RuntimeError(f'{name}: size mismatch')
+              if actual_sha != meta['sha256']:
+                  raise RuntimeError(f'{name}: browser SHA mismatch')
+              if known_sha and actual_sha != known_sha:
+                  raise RuntimeError(f'{name}: expected SHA mismatch')
+              (destination / name).write_bytes(plaintext)
+              report[name] = {'size': len(plaintext), 'sha256': actual_sha}
+          (destination / 'INPUT_SHA256.json').write_text(json.dumps(report, indent=2) + '\n')
+          PY
+          unzip -t /tmp/winluma-inputs/first87.zip
+          unzip -t /tmp/winluma-inputs/assignment.zip
+          unzip -t /tmp/winluma-inputs/v103.zip
+          unzip -t /tmp/winluma-inputs/runtime.zip
+
+      - name: Upload verified build inputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-round10-88-91-inputs
+          path: /tmp/winluma-inputs
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Publish completed input run
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          payload = {
+              'format': 'winluma.input-artifact.v1',
+              'run_id': int(os.environ['GITHUB_RUN_ID']),
+              'artifact_name': 'winluma-round10-88-91-inputs',
+              'batch_locales': ['ary-MA', 'arq-DZ', 'su-ID', 'or-IN'],
+              'files': json.loads(Path('/tmp/winluma-inputs/INPUT_SHA256.json').read_text()),
+          }
+          Path('winluma-upload-complete.json').write_text(json.dumps(payload, indent=2) + '\n')
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git pull --rebase
+          git add winluma-upload-complete.json
+          git commit -m 'Record verified Winluma Round10 88-91 input artifact'
+          git push
