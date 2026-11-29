@@ -1,0 +1,181 @@
+URL: https://winluma.com/
+HTTP=200
+TYPE=text/html; charset=UTF-8
+SIZE=36873
+FINAL=https://winluma.com/
+HTTP/2 200 
+content-type: text/html; charset=UTF-8
+server: cloudflare
+BODY:
+<!doctype html>
+<html lang="en-US" dir="ltr" data-world="royal" data-world-motion="system">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#100219">
+    <title>Winluma — new winners every night · Winluma</title>
+    <meta name="description" content="Winluma is a free slogan competition. Choose your prizes each day, Check each selected prize and claim a winning prize in time.">
+-----
+URL: https://winluma.com/health
+HTTP=200
+TYPE=application/json; charset=utf-8
+SIZE=120
+FINAL=https://winluma.com/health
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+server: cloudflare
+BODY:
+{"status":"ok","service":"Winluma","version":"0.103.0","time":"2026-11-29T08:37:25+01:00","timezone":"Europe/Amsterdam"}
+-----
+URL: https://winluma.com/winluma_private/resources/interface/ad_delivery.json
+HTTP=404
+TYPE=text/html; charset=UTF-8
+SIZE=24558
+FINAL=https://winluma.com/winluma_private/resources/interface/ad_delivery.json
+HTTP/2 404 
+content-type: text/html; charset=UTF-8
+server: cloudflare
+BODY:
+<!doctype html>
+<html lang="en-US" dir="ltr" data-world="royal" data-world-motion="system">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#100219">
+    <title>Page not found · Winluma</title>
+    <meta name="description" content="Winluma is a free slogan competition. Choose your prizes each day, Check each selected prize and claim a winning prize in time.">
+    <link rel="icon"
+-----
+URL: https://winluma.com/resources/interface/ad_delivery.json
+HTTP=404
+TYPE=text/html; charset=UTF-8
+SIZE=24486
+FINAL=https://winluma.com/resources/interface/ad_delivery.json
+HTTP/2 404 
+content-type: text/html; charset=UTF-8
+server: cloudflare
+BODY:
+<!doctype html>
+<html lang="en-US" dir="ltr" data-world="royal" data-world-motion="system">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#100219">
+    <title>Page not found · Winluma</title>
+    <meta name="description" content="Winluma is a free slogan competition. Choose your prizes each day, Check each selected prize and claim a winning prize in time.">
+    <link rel="icon"
+-----
+URL: https://winluma.com/private/resources/interface/ad_delivery.json
+HTTP=404
+TYPE=text/html; charset=UTF-8
+SIZE=24534
+FINAL=https://winluma.com/private/resources/interface/ad_delivery.json
+HTTP/2 404 
+content-type: text/html; charset=UTF-8
+server: cloudflare
+BODY:
+<!doctype html>
+<html lang="en-US" dir="ltr" data-world="royal" data-world-motion="system">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#100219">
+    <title>Page not found · Winluma</title>
+    <meta name="description" content="Winluma is a free slogan competition. Choose your prizes each day, Check each selected prize and claim a winning prize in time.">
+    <link rel="icon"
+-----
+URL: https://winluma.com/app/resources/interface/ad_delivery.json
+HTTP=404
+TYPE=text/html; charset=UTF-8
+SIZE=24518
+FINAL=https://winluma.com/app/resources/interface/ad_delivery.json
+HTTP/2 404 
+content-type: text/html; charset=UTF-8
+server: cloudflare
+BODY:
+<!doctype html>
+<html lang="en-US" dir="ltr" data-world="royal" data-world-motion="system">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#100219">
+    <title>Page not found · Winluma</title>
+    <meta name="description" content="Winluma is a free slogan competition. Choose your prizes each day, Check each selected prize and claim a winning prize in time.">
+    <link rel="icon"
+-----
+URL: https://winluma.com/assets/resources/interface/ad_delivery.json
+HTTP=404
+TYPE=text/html; charset=UTF-8
+SIZE=24528
+FINAL=https://winluma.com/assets/resources/interface/ad_delivery.json
+HTTP/2 404 
+content-type: text/html; charset=UTF-8
+server: cloudflare
+BODY:
+<!doctype html>
+<html lang="en-US" dir="ltr" data-world="royal" data-world-motion="system">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#100219">
+    <title>Page not found · Winluma</title>
+    <meta name="description" content="Winluma is a free slogan competition. Choose your prizes each day, Check each selected prize and claim a winning prize in time.">
+    <link rel="icon"
+-----
+URL: https://winluma.com/downloads/Winluma_Full_Site_Update_v0.104.0.zip
+HTTP=404
+TYPE=text/html; charset=UTF-8
+SIZE=24504
+FINAL=https://winluma.com/downloads/Winluma_Full_Site_Update_v0.104.0.zip
+HTTP/2 404 
+content-type: text/html; charset=UTF-8
+server: cloudflare
+BODY:
+<!doctype html>
+<html lang="en-US" dir="ltr" data-world="royal" data-world-motion="system">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#100219">
+    <title>Page not found · Winluma</title>
+    <meta name="description" content="Winluma is a free slogan competition. Choose your prizes each day, Check each selected prize and claim a winning prize in time.">
+    <link rel="icon"
+-----
+URL: https://winluma.com/updates/Winluma_Full_Site_Update_v0.104.0.zip
+HTTP=404
+TYPE=text/html; charset=UTF-8
+SIZE=24496
+FINAL=https://winluma.com/updates/Winluma_Full_Site_Update_v0.104.0.zip
+HTTP/2 404 
+content-type: text/html; charset=UTF-8
+server: cloudflare
+BODY:
+<!doctype html>
+<html lang="en-US" dir="ltr" data-world="royal" data-world-motion="system">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#100219">
+    <title>Page not found · Winluma</title>
+    <meta name="description" content="Winluma is a free slogan competition. Choose your prizes each day, Check each selected prize and claim a winning prize in time.">
+    <link rel="icon"
+-----
+URL: https://winluma.com/Winluma_Full_Site_Update_v0.104.0.zip
+HTTP=404
+TYPE=text/html; charset=UTF-8
+SIZE=24448
+FINAL=https://winluma.com/Winluma_Full_Site_Update_v0.104.0.zip
+HTTP/2 404 
+content-type: text/html; charset=UTF-8
+server: cloudflare
+BODY:
+<!doctype html>
+<html lang="en-US" dir="ltr" data-world="royal" data-world-motion="system">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#100219">
+    <title>Page not found · Winluma</title>
+    <meta name="description" content="Winluma is a free slogan competition. Choose your prizes each day, Check each selected prize and claim a winning prize in time.">
+    <link rel="icon"
+-----
