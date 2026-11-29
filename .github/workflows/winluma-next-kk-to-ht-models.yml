@@ -1,4 +1,4 @@
-name: Winluma next KK to HT translation models
+name: Winluma Kazakh and Uzbek multilingual model
 
 on:
   push:
@@ -11,67 +11,46 @@ permissions:
 
 jobs:
   model:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - locale: kk
-            candidates: 'Helsinki-NLP/opus-mt-en-kk,Helsinki-NLP/opus-mt-tc-big-en-kk'
-          - locale: uz
-            candidates: 'Helsinki-NLP/opus-mt-en-uz,Helsinki-NLP/opus-mt-tc-big-en-uz'
-          - locale: he
-            candidates: 'Helsinki-NLP/opus-mt-en-he,Helsinki-NLP/opus-mt-tc-big-en-he'
-          - locale: af
-            candidates: 'Helsinki-NLP/opus-mt-en-af,Helsinki-NLP/opus-mt-tc-big-en-af'
-          - locale: ht
-            candidates: 'Helsinki-NLP/opus-mt-en-ht,Helsinki-NLP/opus-mt-tc-big-en-ht'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Download first available translation model
+      - name: Download multilingual English target model
         env:
           HF_HUB_DISABLE_XET: '1'
-          MODEL_CANDIDATES: ${{ matrix.candidates }}
         shell: bash
         run: |
           set -euxo pipefail
           python -m pip install 'huggingface_hub==0.36.0'
           mkdir -p model
           python - <<'PY'
-          import os
           from huggingface_hub import model_info, snapshot_download
-          candidates = [x.strip() for x in os.environ['MODEL_CANDIDATES'].split(',') if x.strip()]
-          last = None
-          for repo in candidates:
-              try:
-                  info = model_info(repo)
-                  names = {s.rfilename for s in info.siblings}
-                  weight = 'model.safetensors' if 'model.safetensors' in names else 'pytorch_model.bin'
-                  patterns = [
-                      'config.json', 'generation_config.json', 'metadata.json',
-                      weight, 'source.spm', 'target.spm', 'tokenizer_config.json',
-                      'special_tokens_map.json', 'vocab.json', 'README.md',
-                  ]
-                  print(f'Downloading {repo} with {weight}', flush=True)
-                  snapshot_download(repo_id=repo, local_dir='model', allow_patterns=patterns)
-                  with open('model/UPSTREAM_MODEL.txt', 'w', encoding='utf-8') as f:
-                      f.write(repo + '\n')
-                  break
-              except Exception as exc:
-                  print(f'Candidate failed: {repo}: {exc}', flush=True)
-                  last = exc
-          else:
-              raise SystemExit(f'No candidate model available: {last}')
+          repo = 'Helsinki-NLP/opus-mt-en-mul'
+          info = model_info(repo)
+          names = {s.rfilename for s in info.siblings}
+          weight = 'model.safetensors' if 'model.safetensors' in names else 'pytorch_model.bin'
+          snapshot_download(
+              repo_id=repo,
+              local_dir='model',
+              allow_patterns=[
+                  'config.json', 'generation_config.json', 'metadata.json',
+                  weight, 'source.spm', 'target.spm', 'tokenizer_config.json',
+                  'special_tokens_map.json', 'vocab.json', 'README.md',
+              ],
+          )
+          with open('model/UPSTREAM_MODEL.txt', 'w', encoding='utf-8') as f:
+              f.write(repo + '\n')
+          with open('model/WINLUMA_TARGETS.txt', 'w', encoding='utf-8') as f:
+              f.write('kk-KZ: >>kaz_Cyrl<<\nuz-UZ: >>uzb_Latn<<\n')
           PY
           find model -type f -print0 | sort -z | xargs -0 sha256sum > model/SHA256SUMS.txt
           du -sh model
-      - name: Upload translation model
+      - name: Upload multilingual model
         uses: actions/upload-artifact@v4
         with:
-          name: winluma-next-${{ matrix.locale }}
+          name: winluma-next-kk-uz-mul
           path: model
           compression-level: 0
           retention-days: 1
