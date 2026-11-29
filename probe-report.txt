@@ -1,0 +1,195 @@
+URL: https://files.oaiusercontent.com/file_000000005c6c81f4b1628dcd824096f4
+HTTP=404
+TYPE=application/xml
+SIZE=223
+FINAL=https://files.oaiusercontent.com/file_000000005c6c81f4b1628dcd824096f4
+
+HEADERS:
+HTTP/2 404 
+date: Sun, 29 Nov 2026 07:35:28 GMT
+content-type: application/xml
+content-length: 223
+server: cloudflare
+x-ms-request-id: d7e0421c-d01e-000d-12d4-7fccc5000000
+x-ms-request-priority: 3
+x-ms-version: 2014-02-14
+access-control-expose-headers: content-length
+access-control-allow-origin: *
+cf-cache-status: DYNAMIC
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+set-cookie: __cf_bm=vCgjgHLxs7TG.J8XoveqpCU3aZuAZ5BNX4a__N1RFMg-1795937728.8385487-1.0.1.1-57iq6HHa1NWPXuJsq_gHyyVNAlQD.ozqnKTG5TakCT9TPm5SuUIgZkLxHV7I.4eQV5XJnmTF1Hv8RNWzN1P2n1yc12SyLdpIx9A.UiVpYfB8hkuPWj6MfRF5rh_f7B5E; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=oaiusercontent.com; Expires=Sun, 29 Nov 2026 08:05:28 GMT
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=PV0oVsHM0lSy77VZ06TWFIYaf%2BtpS2mkWWFxqmlMNiEP6k7rPAyXl9ae5pGdFEuMirMhKUUaSFn%2BSvZ0ntBVFsWPzro0CbRdu20YOy82rI7%2BOie68O2Z8zEI43vMhDdbbbz22Mf1bJfGQojFlLcA4pOcaiX7igQkb8EAckck"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+cf-ray: a61fef953cb2c6bb-SJC
+alt-svc: h3=":443"; ma=86400
+
+
+BODY PREVIEW:
+﻿<?xml version="1.0" encoding="utf-8"?><Error><Code>ResourceNotFound</Code><Message>The specified resource does not exist.
+RequestId:d7e0421c-d01e-000d-12d4-7fccc5000000
+Time:2026-11-29T07:35:28.8613594Z</Message></Error>
+-----
+URL: https://files.oaiusercontent.com/files/file_000000005c6c81f4b1628dcd824096f4
+HTTP=404
+TYPE=application/xml
+SIZE=223
+FINAL=https://files.oaiusercontent.com/files/file_000000005c6c81f4b1628dcd824096f4
+
+HEADERS:
+HTTP/2 404 
+date: Sun, 29 Nov 2026 07:35:29 GMT
+content-type: application/xml
+content-length: 223
+server: cloudflare
+x-ms-request-id: 42385a6b-a01e-0020-2fd4-7f4f05000000
+x-ms-request-priority: 3
+x-ms-version: 2014-02-14
+access-control-expose-headers: content-length
+access-control-allow-origin: *
+cf-cache-status: DYNAMIC
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+set-cookie: __cf_bm=pNVA_gGk6fWY6Jj9zzIJvDQoTZBlvp5goQLF5EZQr5U-1795937728.9127836-1.0.1.1-99bNaXnP0XSGWMr5fX3JTLQ_8CdFVcWJ23AA4NBAdS6beW94CIxuw2D8gCCLe9zPP3_TD0vgY99FiGJccQ4Sh1KXmu5RZ6xAPYm7IQqRjuyAirm7fi5WocsDinm9fieJ; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=oaiusercontent.com; Expires=Sun, 29 Nov 2026 08:05:29 GMT
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=hKKYJbX7wSU6n5scJJujI%2BJqGPhEHhXYbw%2BVUlNcsCSNxWkI3hBGrcUCLvkXaS%2BGBO3cIMln5vPhQiAcU638ZBlVbMCTEvse4mK7HRSrKvThmSpffE3Xe7WsX%2FFZWvi290egWfiC2m7rXslj609VJqb2i39cSrFbCZRhRdN%2B"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+cf-ray: a61fef95b8d91754-SJC
+alt-svc: h3=":443"; ma=86400
+
+
+BODY PREVIEW:
+﻿<?xml version="1.0" encoding="utf-8"?><Error><Code>ResourceNotFound</Code><Message>The specified resource does not exist.
+RequestId:42385a6b-a01e-0020-2fd4-7f4f05000000
+Time:2026-11-29T07:35:29.0700946Z</Message></Error>
+-----
+URL: https://chatgpt.com/backend-api/files/download/file_000000005c6c81f4b1628dcd824096f4?post_id=&inline=false
+HTTP=401
+TYPE=application/json
+SIZE=25
+FINAL=https://chatgpt.com/backend-api/files/download/file_000000005c6c81f4b1628dcd824096f4?post_id=&inline=false
+
+HEADERS:
+HTTP/2 401 
+date: Sun, 29 Nov 2026 07:35:29 GMT
+content-type: application/json
+content-length: 25
+server: cloudflare
+x-oai-request-id: 1cb59fad-2a24-411f-944f-366a41fd58ae
+x-build: 5058954563d3
+cf-cache-status: DYNAMIC
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=kGCCFfYz6uHxszhdmi%2ByTPfyWS6MskrvVg9LEF6w8RvkrvLqBksjqEZoUe9DlbuxQTUBxiAYbGC%2FiT4zRObFwUdTPl8r8Gn0FuQ0SMZeUl8RJuvPhevLEUNmwP2s"}]}
+set-cookie: __cf_bm=DMqzr92BX9ybR13tfN2q6WvPioV19ntqLHJR3.vubp8-1795937729.1315968-1.0.1.1-3yb.3aLSK9ojk0k1Ls3Chz3EEAbJ0gxGWfXFmsV9C7vW1PA4tKDQvNlHj_GZiGpftsQTRpFYLBzUljIU7dVkh_jzRHuTOo9.5CyMPXBmfy1uSLf2p8_m4aazayzavxA2; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=chatgpt.com; Expires=Sun, 29 Nov 2026 08:05:29 GMT
+set-cookie: __cflb=0H28vzvP5FJafnkHxisyt7LDgmfBeeo1Q1rVtUkL4wm; HttpOnly; SameSite=None; Secure; Path=/; Expires=Sun, 29 Nov 2026 08:35:29 GMT
+referrer-policy: strict-origin-when-cross-origin
+cross-origin-opener-policy: same-origin-allow-popups
+cf-ray: a61fef970cdbf97b-SJC
+
+
+BODY PREVIEW:
+{"detail":"Unauthorized"}
+-----
+URL: https://chatgpt.com/backend-api/files/file_000000005c6c81f4b1628dcd824096f4/download
+HTTP=401
+TYPE=application/json
+SIZE=25
+FINAL=https://chatgpt.com/backend-api/files/file_000000005c6c81f4b1628dcd824096f4/download
+
+HEADERS:
+HTTP/2 401 
+date: Sun, 29 Nov 2026 07:35:29 GMT
+content-type: application/json
+content-length: 25
+server: cloudflare
+x-oai-request-id: a92039c4-d4ba-472b-ae1c-98dc72527523
+x-build: 5058954563d3
+cf-cache-status: DYNAMIC
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=o6ZSsIGozULCGtXV%2FNbmOnM1Es3PURcKSVqmwD5Ef6M%2FkD%2F18CpSNmBElNjLsZZnvW1Da59qzlSJQ%2BmwOwdIB3f9uwZz77gkTKqtVW1oA%2BmcPq%2B09ZaoZAXf4Iwq"}]}
+set-cookie: __cf_bm=W7gXjwaHClltCH2nw8DWTfrji2S7Nz1rBn5WxWoko0U-1795937729.2113516-1.0.1.1-vUE1m7OZEsZkUvGaaESgwi9YFvq1M5S1yKiN1N6hJpoEpNmTOTUKT7aE5NaXyG6g8B8V5dqYOfEb1uQRtBZolocX35jfRzrpW.FbRntUpJuvPHr87Aiugcr5oMO5XP1o; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=chatgpt.com; Expires=Sun, 29 Nov 2026 08:05:29 GMT
+set-cookie: __cflb=0H28vzvP5FJafnkHxisyt7LDgmfBeeo1Q1rVtUkL4wm; HttpOnly; SameSite=None; Secure; Path=/; Expires=Sun, 29 Nov 2026 08:35:29 GMT
+referrer-policy: strict-origin-when-cross-origin
+cross-origin-opener-policy: same-origin-allow-popups
+cf-ray: a61fef978dd2b5f2-SJC
+
+
+BODY PREVIEW:
+{"detail":"Unauthorized"}
+-----
+URL: https://chatgpt.com/backend-api/conversation/attachment/file_000000005c6c81f4b1628dcd824096f4/download
+HTTP=404
+TYPE=application/json
+SIZE=22
+FINAL=https://chatgpt.com/backend-api/conversation/attachment/file_000000005c6c81f4b1628dcd824096f4/download
+
+HEADERS:
+HTTP/2 404 
+date: Sun, 29 Nov 2026 07:35:29 GMT
+content-type: application/json
+content-length: 22
+server: cloudflare
+x-oai-request-id: 682f5aed-a6dc-4241-9575-bd82d79a6b47
+x-build: 5058954563d3
+cf-cache-status: DYNAMIC
+set-cookie: __cf_bm=BVUOAhHrSO8YeBA6gPlRMHe3_ZOPj1RVPvOpfmwfaL0-1795937729.2975276-1.0.1.1-va12Iz1GOn_DufcprI31SrIlZwDz4CAScQ5BkjiWdNqmRlaShyUiy2ffcexBMARtY9N73s3IH6oifH17jY0nl.p8bwoLcMwOew4bFuIwci61fASGHFW_.HrVIdVZJlUC; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=chatgpt.com; Expires=Sun, 29 Nov 2026 08:05:29 GMT
+set-cookie: __cflb=0H28vzvP5FJafnkHxisyt7LDgmfBeeo1Q1rVtUkL4wm; HttpOnly; SameSite=None; Secure; Path=/; Expires=Sun, 29 Nov 2026 08:35:29 GMT
+set-cookie: _cfuvid=k7PLvbdRt_0NevpPtOfYQCOi7MV51F8dZmxh2_1atJM-1795937729.2975276-1.0.1.1-hitJ0C2R8k60XJswdSXJ3_B1_iLp5NZFbUcJX5mocy0; HttpOnly; SameSite=None; Secure; Path=/; Domain=chatgpt.com
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=34rC6RbFRUj8WiZu%2FKhhuixO4ISj7HYhNh0qi0wAXBubeJxfoMfJGpFtDgcbWoBl3U%2F5rOWATVBIxOoEFaoU%2BKe%2FSBhj%2BzBjg87UTXUD08a%2FAnlco2lPp%2BRrDcA1"}]}
+referrer-policy: strict-origin-when-cross-origin
+cross-origin-opener-policy: same-origin-allow-popups
+cf-ray: a61fef981a078b3c-SJC
+
+
+BODY PREVIEW:
+{"detail":"Not Found"}
+-----
+URL: https://chat.openai.com/backend-api/files/file_000000005c6c81f4b1628dcd824096f4/download
+HTTP=401
+TYPE=application/json
+SIZE=25
+FINAL=https://chatgpt.com/backend-api/files/file_000000005c6c81f4b1628dcd824096f4/download
+
+HEADERS:
+HTTP/2 308 
+date: Sun, 29 Nov 2026 07:35:29 GMT
+content-type: text/html; charset=UTF-8
+location: https://chatgpt.com/backend-api/files/file_000000005c6c81f4b1628dcd824096f4/download
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=JJPGDtZwdn%2FgeJcSGZHnHNuucuIP8PvBCJBLTtsIcQdxVSP3ZP5ux1OOTlghRwhg1%2BueTB82fZE72sReWqeN2c8UyhMK6X3CfbiMo6OmC58imXdXgX%2BvQzNrwe5hUzC46g%3D%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+cross-origin-opener-policy: same-origin-allow-popups
+referrer-policy: strict-origin-when-cross-origin
+x-robots-tag: nofollow
+server: cloudflare
+cf-ray: a61fef98ae5b239d-SJC
+
+HTTP/2 401 
+date: Sun, 29 Nov 2026 07:35:29 GMT
+content-type: application/json
+content-length: 25
+server: cloudflare
+x-oai-request-id: e316e2f9-873b-4214-8178-8ae0207588b4
+x-build: 5058954563d3
+cf-cache-status: DYNAMIC
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=XWlgutdnnNnwSbTul0IT1X2gGJgG8dBtc2cDtNmMtBLjxb%2BXPhWZnh2PlxSJy2pFBLKv4Iya6AxUj%2B%2F%2BtTBnIB16P%2FDCJmGs42nf5f8bXW7dojw6rthronRzF8B2"}]}
+set-cookie: __cf_bm=9HFuBcA3NzXqP3z1DolCm2m3lfGzg7Q9L1qAzQpzByY-1795937729.399371-1.0.1.1-OD8eDLGY0iLGHLlewYE2uOvIRzT4gi5WM1PMBPaR1pBiYjziFG7bRfDVqsJQdy36YAEospiSYj4yBCxE7C.8dhFqgF_nzCUJmOeeFyqC2wuCDzC0M9KLVzq31omrCja6; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=chatgpt.com; Expires=Sun, 29 Nov 2026 08:05:29 GMT
+set-cookie: __cflb=0H28vzvP5FJafnkHxisyt7LDgmfBeeo1Q1rVtUkL4wm; HttpOnly; SameSite=None; Secure; Path=/; Expires=Sun, 29 Nov 2026 08:35:29 GMT
+referrer-policy: strict-origin-when-cross-origin
+cross-origin-opener-policy: same-origin-allow-popups
+cf-ray: a61fef98bbe1fafc-SJC
+
+
+BODY PREVIEW:
+{"detail":"Unauthorized"}
+-----
