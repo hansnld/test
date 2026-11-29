@@ -1,0 +1,42 @@
+name: Winluma live translation probe
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-live-translation-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Probe public site and likely translation paths
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p probe
+          for url in \
+            'https://winluma.com/' \
+            'https://winluma.com/robots.txt' \
+            'https://winluma.com/sitemap.xml' \
+            'https://winluma.com/health' \
+            'https://winluma.com/api/health' \
+            'https://winluma.com/resources/interface/en.json' \
+            'https://winluma.com/assets/translations/en.json' \
+            'https://winluma.com/locales/en.json' \
+            'https://winluma.com/lang/en.json'; do
+            name=$(echo "$url" | sed 's#https://##; s#[^A-Za-z0-9._-]#_#g')
+            curl -k -L --max-time 30 -D "probe/${name}.headers" -o "probe/${name}.body" "$url" || true
+          done
+          grep -RniE 'translation|locale|language|resources/interface|\.json|campaign_economics|manufacturer_workspace' probe > probe/grep.txt || true
+          find probe -type f -maxdepth 1 -printf '%f %s bytes\n' | sort > probe/files.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winluma-live-translation-probe
+          path: probe
+          retention-days: 1
+          if-no-files-found: error
