@@ -1,0 +1,52 @@
+name: Winluma Kurdish model search
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-kurdish-model-search.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Search Hugging Face model hub
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'huggingface_hub==0.36.0'
+          python - <<'PY'
+          import json
+          from huggingface_hub import HfApi
+          api = HfApi()
+          queries = [
+              'English Kurmanji translation', 'en kmr translation', 'en kur translation',
+              'English Sorani translation', 'en ckb translation', 'English Kurdish translation'
+          ]
+          seen = {}
+          for query in queries:
+              for model in api.list_models(search=query, limit=100, full=True):
+                  seen[model.id] = {
+                      'id': model.id,
+                      'pipeline_tag': model.pipeline_tag,
+                      'tags': list(model.tags or []),
+                      'downloads': model.downloads,
+                      'likes': model.likes,
+                  }
+          rows = sorted(seen.values(), key=lambda x: (-(x.get('downloads') or 0), x['id']))
+          with open('kurdish-model-search.json', 'w', encoding='utf-8') as f:
+              json.dump(rows, f, ensure_ascii=False, indent=2)
+          print(json.dumps(rows[:50], ensure_ascii=False, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winluma-kurdish-model-search
+          path: kurdish-model-search.json
+          retention-days: 1
