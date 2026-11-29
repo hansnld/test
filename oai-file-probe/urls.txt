@@ -1,0 +1,7 @@
+https://files.oaiusercontent.com/file_000000005c6c81f4b1628dcd824096f4
+https://files.oaiusercontent.com/file_000000005c6c81f4b1628dcd824096f4/raw
+https://chatgpt.com/backend-api/files/file_000000005c6c81f4b1628dcd824096f4
+https://chatgpt.com/backend-api/files/file_000000005c6c81f4b1628dcd824096f4/download
+https://chat.openai.com/backend-api/files/file_000000005c6c81f4b1628dcd824096f4
+https://chat.openai.com/backend-api/files/file_000000005c6c81f4b1628dcd824096f4/download
+https://api.openai.com/v1/files/file_000000005c6c81f4b1628dcd824096f4/content

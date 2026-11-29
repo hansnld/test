@@ -1,0 +1,32 @@
+HTTP/2 308 
+date: Sun, 29 Nov 2026 11:08:22 GMT
+content-type: text/html; charset=UTF-8
+location: https://chatgpt.com/backend-api/files/file_000000005c6c81f4b1628dcd824096f4
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=Xvd6lCqTVl8ZrImDysciwQjDsVyAnXvChDkaYV00yjKhtQojOntd7C8bRfUA%2BrpHUNxFNqUcvQ9PYYqonKCtAsIYf7RwNjJfSF6r%2FjvI1%2B9%2FYfgvd63ybAY%2B01nAAf0Ciw%3D%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+cross-origin-opener-policy: same-origin-allow-popups
+referrer-policy: strict-origin-when-cross-origin
+x-robots-tag: nofollow
+server: cloudflare
+cf-ray: a6212772ed651fa1-SEA
+
+HTTP/2 401 
+date: Sun, 29 Nov 2026 11:08:22 GMT
+content-type: application/json
+content-length: 63
+server: cloudflare
+x-oai-request-id: 64f4efc9-39fe-499d-a48d-a7324297a478
+x-build: 5058954563d3
+cf-cache-status: DYNAMIC
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=9UP%2FPLouqLULRk18YP4SoC1NRjqDzT84Lu%2FQ37Jgs4mGH8mv5ammMrpaXl7aGKguLcLoogPKke1MIrvawXWhqtNXiSK3UX7A%2B3FKO26zhK0C0hYW%2FhCUQrJnWLJJ"}]}
+set-cookie: __cf_bm=DN.Ydv475fQMaXKvBetNM89UqlRI.h5gbbLQqxe1jBw-1795950502.8922057-1.0.1.1-eLGc61pu4iLxP1qdK25fXp8YUaoiY_MgnVQmZ0FCz.S4sKWp2D5f7OlZjZtIhUaL3GFxye2V7YG_oUqQ4FELMGhd2E7WBRzBJkhNSDdbJcCoxqi4T9bVJ1hE.Crz82Mz; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=chatgpt.com; Expires=Sun, 29 Nov 2026 11:38:22 GMT
+set-cookie: __cflb=0H28vzvP5FJafnkHxisyt7LDgmfBeeo1KUroZCNxUxK; HttpOnly; SameSite=None; Secure; Path=/; Expires=Sun, 29 Nov 2026 12:08:22 GMT
+referrer-policy: strict-origin-when-cross-origin
+cross-origin-opener-policy: same-origin-allow-popups
+cf-ray: a62127731a660b47-SEA
+

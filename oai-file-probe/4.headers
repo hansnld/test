@@ -1,0 +1,18 @@
+HTTP/2 401 
+date: Sun, 29 Nov 2026 11:08:22 GMT
+content-type: application/json
+content-length: 25
+server: cloudflare
+x-oai-request-id: 2377c7ce-fd83-417a-8e3e-ec520ead29e3
+x-build: 5058954563d3
+cf-cache-status: DYNAMIC
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=ANB0Pz%2F5Lucss%2FgjMDSqg4z7gwZatjtOsOTbvNMV9npXePxdk6t29850C36abi4GiwAbvmcC3ORNf%2FjdlyqT6xzJTEKI4hZm9vGZihytRxYmOUe6Nea%2B1%2FZRfJnt"}]}
+set-cookie: __cf_bm=cxldUZnlWx_dkmjoN5Yijw4mZbR9uAoIf9k5BRM1RdE-1795950502.739289-1.0.1.1-F7cx6rdrqROeX_FK7G.aQHowfuhlv6w6tXN4TtepbJDcjtuSNsJWDs9LLXPDRvJKPMHMTLQfTePpPTjJ7UDr7QAEXx.Gpd3vxeZw5b2xv5_IfjqeqN8tfK8muWMG5X2C; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=chatgpt.com; Expires=Sun, 29 Nov 2026 11:38:22 GMT
+set-cookie: __cflb=0H28vzvP5FJafnkHxisyt7LDgmfBeeo1KUroZCNxUxK; HttpOnly; SameSite=None; Secure; Path=/; Expires=Sun, 29 Nov 2026 12:08:22 GMT
+referrer-policy: strict-origin-when-cross-origin
+cross-origin-opener-policy: same-origin-allow-popups
+cf-ray: a62127721c544f60-SEA
+

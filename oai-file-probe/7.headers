@@ -1,0 +1,20 @@
+HTTP/2 401 
+date: Sun, 29 Nov 2026 11:08:23 GMT
+content-type: application/json
+content-length: 616
+server: cloudflare
+www-authenticate: Bearer realm="OpenAI API"
+access-control-allow-origin: *
+x-request-id: req_a88fe13f5d5547959fb3b56adaeac0fe
+openai-processing-ms: 7
+openai-version: 2020-10-01
+x-openai-proxy-wasm: v0.1
+cf-cache-status: DYNAMIC
+set-cookie: __cf_bm=mHs196qZl9bp1PhXusme4RUwK7cFJc0eFKtzb3.aTkM-1795950503.1399243-1.0.1.1-hIuwk7qXGJFv0h0jBKB2isalobU4hl39nT8lPOeL5c4ugA9a1d5AgFwgCDwHOBsIuOsIqj1K4qG0tQQBWZSwscXP.Fe2yKomJVcKcSPqI9k26h_._i8HJ.z31XFe1ps3; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=api.openai.com; Expires=Sun, 29 Nov 2026 11:38:23 GMT
+set-cookie: _cfuvid=tf9StQAZ7T9EHcyDzJkFkPEqdLdH3Ej0LCqCX3N4Uek-1795950503.1399243-1.0.1.1-zAWvV3GWuRKdhBZPAShmTCVwkUbANO1tteIKVvZlLwU; HttpOnly; SameSite=None; Secure; Path=/; Domain=api.openai.com
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+access-control-expose-headers: CF-Ray
+cf-ray: a62127749fc4c70a-SEA
+alt-svc: h3=":443"; ma=86400
+

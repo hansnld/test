@@ -1,0 +1,32 @@
+HTTP/2 308 
+date: Sun, 29 Nov 2026 11:08:22 GMT
+content-type: text/html; charset=UTF-8
+location: https://chatgpt.com/backend-api/files/file_000000005c6c81f4b1628dcd824096f4/download
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=RJcdm4poTUqgEgqMAPPHSr%2BIN1LxL0xx0rHK3wLJKYhbg2E0Sy5LRkYWZ5brfVlXBhX6P2aZOsudyBI%2BeOw7MOztcAcuj%2FGm07h8r%2FWxEcwX8oheIMVZjtUTYKxqSXCTXQ%3D%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+cross-origin-opener-policy: same-origin-allow-popups
+referrer-policy: strict-origin-when-cross-origin
+x-robots-tag: nofollow
+server: cloudflare
+cf-ray: a6212773be7e7cc8-SEA
+
+HTTP/2 401 
+date: Sun, 29 Nov 2026 11:08:23 GMT
+content-type: application/json
+content-length: 25
+server: cloudflare
+x-oai-request-id: d3d51171-9c90-454c-bcdc-3acb5d1cfaca
+x-build: 5058954563d3
+cf-cache-status: DYNAMIC
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=nBau2KJX%2BjA2VFWD1Cui8sMUFJScvxQVMJfrSeA32NatwP%2BUyLl85NEqKtX2mREyOaI3lqNJC8iEQyQccFJXmAGvqTztwLqnDSG5ZG6HpQ9I87h7Gvn0ixgCfl7Y"}]}
+set-cookie: __cf_bm=.S5rd7oaxYa.Y4JQPrTzlQ.d6HtzR_YoMpbDTfxkSVI-1795950503.0210085-1.0.1.1-MFUenEdimFgEsZAL19os.aKSNB2MD0onXZAjMrBes8YAi45LD30Nfa1OxQJqwimc8kyGBV7Y7c5ZjleiujujXfLVIilU51yM6FBaF0OL12y7TU0IxOXi0axzVQjAjLxx; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=chatgpt.com; Expires=Sun, 29 Nov 2026 11:38:23 GMT
+set-cookie: __cflb=0H28vzvP5FJafnkHxisyt7LDgmfBeeo1KeZUa1CT6Dq; HttpOnly; SameSite=None; Secure; Path=/; Expires=Sun, 29 Nov 2026 12:08:23 GMT
+referrer-policy: strict-origin-when-cross-origin
+cross-origin-opener-policy: same-origin-allow-popups
+cf-ray: a6212773db119013-SEA
+
