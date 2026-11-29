@@ -15,29 +15,37 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect public file page
+      - name: Probe OpenAI CDN file routes
         shell: bash
         env:
           FILE_ID: file_00000000e93482108ddc8987134a3ebc
         run: |
-          set -euxo pipefail
-          curl -L -sS --max-time 60 -o file-page.html "https://chatgpt.com/files/${FILE_ID}/download"
-          {
-            echo "SIZE=$(wc -c < file-page.html)"
-            echo "TITLE_AND_AUTH_MARKERS"
-            grep -Eio '<title>[^<]*|unauthorized|log in|sign in' file-page.html | head -40 || true
-            echo "OAI_URLS"
-            grep -Eo 'https?[^"<> ]*(oaiusercontent|openai|chatgpt)[^"<> ]*' file-page.html | sed 's/\\u0026/\&/g;s/\\\//\//g' | sort -u | head -200 || true
-            echo "FILE_ID_CONTEXT"
-            grep -oE '.{0,180}'"${FILE_ID}"'.{0,240}' file-page.html | head -20 || true
-            echo "DOWNLOAD_MARKERS"
-            grep -Eio '.{0,120}(download_url|downloadUrl|signed_url|signedUrl|oaiusercontent|backend-api/files).{0,240}' file-page.html | head -100 || true
-          } > probe-results.txt
+          set +e
+          : > probe-results.txt
+          urls=(
+            "https://files.openai.com/content?id=${FILE_ID}"
+            "https://files.openai.com/content?id=${FILE_ID}&cdn=1"
+            "https://files.openai.com/content/${FILE_ID}"
+            "https://files.openai.com/${FILE_ID}"
+            "https://cdn.openai.com/${FILE_ID}"
+            "https://files.oaiusercontent.com/content?id=${FILE_ID}"
+            "https://files.oaiusercontent.com/content/${FILE_ID}"
+            "https://chatgpt.com/backend-api/files/${FILE_ID}/download?cdn=1"
+          )
+          for url in "${urls[@]}"; do
+            echo "PROBE $url" | tee -a probe-results.txt
+            curl -L -sS --max-time 40 -o probe.bin -w 'HTTP=%{http_code} SIZE=%{size_download} TYPE=%{content_type} FINAL=%{url_effective}\n' "$url" | tee -a probe-results.txt
+            file probe.bin 2>/dev/null | tee -a probe-results.txt || true
+            printf 'HEAD=' >> probe-results.txt
+            head -c 160 probe.bin 2>/dev/null | base64 -w0 >> probe-results.txt || true
+            echo >> probe-results.txt
+            rm -f probe.bin
+          done
       - name: Commit probe result
         shell: bash
         run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add probe-results.txt
-          git commit -m 'Inspect ChatGPT public file page' || exit 0
+          git commit -m 'Probe OpenAI CDN file routes' || exit 0
           git push
