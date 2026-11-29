@@ -1,0 +1,36 @@
+name: Winluma R10 CT2 runtime 100-104
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-r10-ct2-runtime-100-104.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download offline runtime wheels
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install --upgrade pip
+          mkdir -p wheels
+          python -m pip download --only-binary=:all: --dest wheels \
+            'ctranslate2==4.9.1' \
+            'sentencepiece==0.2.1'
+          find wheels -type f -print0 | sort -z | xargs -0 sha256sum > wheels/SHA256SUMS.txt
+      - name: Upload runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-r10-ct2-runtime
+          path: wheels
+          retention-days: 1
+          if-no-files-found: error
