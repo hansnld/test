@@ -15,28 +15,31 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Probe files.openai.com signed parameter requirements
+      - name: Probe no-signature Library file routes
         shell: bash
         env:
-          FILE_ID: file_00000000e93482108ddc8987134a3ebc
+          FILE_ID: file_00000000e6808243bc7ff6e65ea3d45f
+          LIB_ID: fde1_bGliZmlsZV8tdkdnUWE2VkREc3d1V051Wl9fUkl3_FileDrive_3480acd38c48819186188020cab6fbaf
         run: |
           set +e
           : > probe-results.txt
           now=$(date +%s)
           future=$((now+3600))
           urls=(
-            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=pi&cdn=1"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=${now}&p=pi&cdn=1"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=${future}&p=pi&cdn=1"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=${future}&p=fs&cdn=1"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=${future}&p=dp&cdn=1"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=${future}&p=dpef&cdn=1"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=${future}&p=pi&cdn=1&cp=pi&cid=8"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=${future}&p=pi&cdn=1&cp=pi&cid=8&sig=x"
+            "https://files.openai.com/content?id=${LIB_ID}&ts=0&p=fsns&cdn=1"
+            "https://files.openai.com/content?id=${LIB_ID}&ts=${future}&p=fsns&cdn=1"
+            "https://files.openai.com/content?id=${LIB_ID}&ts=0&p=esfsns&cdn=1"
+            "https://files.openai.com/content?id=${LIB_ID}&ts=${future}&p=esfsns&cdn=1"
+            "https://files.openai.com/content?id=${LIB_ID}&ts=0&p=gppns&cdn=1"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=fsns&cdn=1"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=esfsns&cdn=1"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=gppns&cdn=1"
+            "https://files.openai.com/content?id=${LIB_ID}&p=fsns&cdn=1&ts=0&cp=pi&cid=8"
           )
           for url in "${urls[@]}"; do
             echo "PROBE $url" | tee -a probe-results.txt
-            curl -L -sS --max-time 40 -o probe.bin -w 'HTTP=%{http_code} SIZE=%{size_download} TYPE=%{content_type} FINAL=%{url_effective}\n' "$url" | tee -a probe-results.txt
+            curl -L -sS --max-time 60 -o probe.bin -w 'HTTP=%{http_code} SIZE=%{size_download} TYPE=%{content_type} FINAL=%{url_effective}\n' "$url" | tee -a probe-results.txt
+            file probe.bin 2>/dev/null | tee -a probe-results.txt || true
             printf 'BODY=' >> probe-results.txt
             head -c 500 probe.bin 2>/dev/null | base64 -w0 >> probe-results.txt || true
             echo >> probe-results.txt
@@ -48,5 +51,5 @@ jobs:
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add probe-results.txt
-          git commit -m 'Probe OpenAI CDN signature fields' || exit 0
+          git commit -m 'Probe no-signature Library file routes' || exit 0
           git push
