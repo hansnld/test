@@ -1,0 +1,49 @@
+name: Winluma R10 Igbo model
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-r10-igbo-model.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download dedicated English to Igbo model
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'huggingface_hub==0.36.0'
+          mkdir -p model
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          snapshot_download(
+              repo_id='Helsinki-NLP/opus-mt-en-ig',
+              local_dir='model',
+              allow_patterns=[
+                  'config.json','generation_config.json','pytorch_model.bin',
+                  'source.spm','target.spm','tokenizer_config.json','vocab.json','README.md'
+              ],
+          )
+          with open('model/UPSTREAM_MODEL.txt','w',encoding='utf-8') as f:
+              f.write('Helsinki-NLP/opus-mt-en-ig\n')
+          PY
+          find model -type f -print0 | sort -z | xargs -0 sha256sum > model/SHA256SUMS.txt
+          du -sh model
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winluma-r10-igbo-model
+          path: model
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
