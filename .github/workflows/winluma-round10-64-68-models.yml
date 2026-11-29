@@ -1,4 +1,4 @@
-name: Winluma Round10 64-68 models
+name: Winluma Round10 64-68 Nepali model
 
 on:
   push:
@@ -11,30 +11,16 @@ permissions:
 
 jobs:
   model:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - locale: tgk
-            repo: Helsinki-NLP/opus-mt-en-tgk
-          - locale: tuk
-            repo: Helsinki-NLP/opus-mt-en-tuk
-          - locale: mon
-            repo: Helsinki-NLP/opus-mt-en-mon
-          - locale: npi
-            repo: Helsinki-NLP/opus-mt-en-npi
-          - locale: sin
-            repo: Helsinki-NLP/opus-mt-en-sin
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Download translation model
+      - name: Download English to Nepali translation model
         env:
           HF_HUB_DISABLE_XET: '1'
-          MODEL_REPO: ${{ matrix.repo }}
+          MODEL_REPO: itsbib/MarianMT-English-Nepali-Translation
         shell: bash
         run: |
           set -euxo pipefail
@@ -50,7 +36,8 @@ jobs:
           patterns = [
               'config.json', 'generation_config.json', 'metadata.json',
               weight, 'source.spm', 'target.spm', 'tokenizer_config.json',
-              'special_tokens_map.json', 'vocab.json', 'README.md',
+              'special_tokens_map.json', 'vocab.json', 'sentencepiece.bpe.model',
+              'spiece.model', 'README.md',
           ]
           print(f'Downloading {repo} with {weight}', flush=True)
           snapshot_download(repo_id=repo, local_dir='model', allow_patterns=patterns)
@@ -59,10 +46,10 @@ jobs:
           PY
           find model -type f -print0 | sort -z | xargs -0 sha256sum > model/SHA256SUMS.txt
           du -sh model
-      - name: Upload translation model
+      - name: Upload Nepali translation model
         uses: actions/upload-artifact@v4
         with:
-          name: winluma-r10-${{ matrix.locale }}
+          name: winluma-r10-nepali
           path: model
           compression-level: 0
           retention-days: 1
