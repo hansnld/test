@@ -23,21 +23,22 @@ jobs:
           set +e
           : > probe-results.txt
           now=$(date +%s)
+          future=$((now+3600))
           urls=(
-            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=pi"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=${now}&p=pi"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=fs"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=dl"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=pi&cid=8"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=pi&cp=pi&cid=8"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=${now}&p=pi&cp=pi&cid=8"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=${now}&p=pi&cp=pi&cid=8&sig=x"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=pi&cdn=1"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=${now}&p=pi&cdn=1"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=${future}&p=pi&cdn=1"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=${future}&p=fs&cdn=1"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=${future}&p=dp&cdn=1"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=${future}&p=dpef&cdn=1"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=${future}&p=pi&cdn=1&cp=pi&cid=8"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=${future}&p=pi&cdn=1&cp=pi&cid=8&sig=x"
           )
           for url in "${urls[@]}"; do
             echo "PROBE $url" | tee -a probe-results.txt
             curl -L -sS --max-time 40 -o probe.bin -w 'HTTP=%{http_code} SIZE=%{size_download} TYPE=%{content_type} FINAL=%{url_effective}\n' "$url" | tee -a probe-results.txt
             printf 'BODY=' >> probe-results.txt
-            head -c 400 probe.bin 2>/dev/null | base64 -w0 >> probe-results.txt || true
+            head -c 500 probe.bin 2>/dev/null | base64 -w0 >> probe-results.txt || true
             echo >> probe-results.txt
             rm -f probe.bin
           done
@@ -47,5 +48,5 @@ jobs:
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add probe-results.txt
-          git commit -m 'Probe OpenAI signed file parameters' || exit 0
+          git commit -m 'Probe OpenAI CDN signature fields' || exit 0
           git push
