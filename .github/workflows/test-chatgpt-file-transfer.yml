@@ -20,6 +20,7 @@ jobs:
           FILE_ID: file_00000000e93482108ddc8987134a3ebc
         run: |
           set +e
+          : > probe-results.txt
           urls=(
             "https://chatgpt.com/backend-api/files/${FILE_ID}/download"
             "https://chatgpt.com/backend-api/files/${FILE_ID}"
@@ -28,10 +29,18 @@ jobs:
             "https://files.oaiusercontent.com/file/${FILE_ID}"
           )
           for url in "${urls[@]}"; do
-            echo "PROBE $url"
-            curl -L -sS --max-time 30 -o probe.bin -w 'HTTP=%{http_code} SIZE=%{size_download} TYPE=%{content_type} FINAL=%{url_effective}\n' "$url"
-            file probe.bin 2>/dev/null || true
-            head -c 120 probe.bin 2>/dev/null | tr '\n' ' ' || true
-            echo
+            echo "PROBE $url" | tee -a probe-results.txt
+            curl -L -sS --max-time 30 -o probe.bin -w 'HTTP=%{http_code} SIZE=%{size_download} TYPE=%{content_type} FINAL=%{url_effective}\n' "$url" | tee -a probe-results.txt
+            file probe.bin 2>/dev/null | tee -a probe-results.txt || true
+            printf 'HEAD=' >> probe-results.txt
+            head -c 120 probe.bin 2>/dev/null | base64 -w0 >> probe-results.txt || true
+            echo >> probe-results.txt
             rm -f probe.bin
           done
+      - name: Upload probe result
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatgpt-file-transfer-probe
+          path: probe-results.txt
+          retention-days: 1
+          if-no-files-found: error
