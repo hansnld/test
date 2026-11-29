@@ -15,38 +15,52 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Probe public site and likely translation paths
+      - name: Probe public source and translation paths
         shell: bash
         run: |
           set -euxo pipefail
-          rm -rf live-probe
-          mkdir -p live-probe
-          for url in \
-            'https://winluma.com/' \
-            'https://winluma.com/robots.txt' \
-            'https://winluma.com/sitemap.xml' \
-            'https://winluma.com/health' \
-            'https://winluma.com/api/health' \
-            'https://winluma.com/resources/interface/en.json' \
-            'https://winluma.com/assets/translations/en.json' \
-            'https://winluma.com/locales/en.json' \
-            'https://winluma.com/lang/en.json'; do
-            name=$(echo "$url" | sed 's#https://##; s#[^A-Za-z0-9._-]#_#g')
-            curl -k -L --max-time 30 -D "live-probe/${name}.headers" -o "live-probe/${name}.body" "$url" || true
-          done
-          grep -RniE 'translation|locale|language|resources/interface|\.json|campaign_economics|manufacturer_workspace' live-probe > live-probe/grep.txt || true
-          find live-probe -type f -maxdepth 1 -printf '%f %s bytes\n' | sort > live-probe/files.txt
+          rm -rf live-probe-2
+          mkdir -p live-probe-2
+          cat > live-probe-2/urls.txt <<'EOF'
+          https://winluma.com/resources/interface/company_completion_v104.json
+          https://winluma.com/resources/interface/company_flow_v104.json
+          https://winluma.com/resources/interface/fulfillment_workspace.json
+          https://winluma.com/winluma_private/resources/interface/company_completion_v104.json
+          https://winluma.com/private/resources/interface/company_completion_v104.json
+          https://winluma.com/assets/company_completion_v104.json
+          https://winluma.com/api/interface/company_completion_v104.json
+          https://winluma.com/api/translations/source
+          https://winluma.com/api/translations/source?scope=company
+          https://winluma.com/api/locale/source?locale=en-US
+          https://winluma.com/interface-source.json
+          https://winluma.com/resources/growth_v104/interface-source.json
+          EOF
+          n=0
+          while IFS= read -r url; do
+            n=$((n+1))
+            curl -k -L --max-time 30 -D "live-probe-2/${n}.headers" -o "live-probe-2/${n}.body" "$url" || true
+            printf '%s\n' "$url" > "live-probe-2/${n}.url"
+          done < live-probe-2/urls.txt
           python - <<'PY'
           from pathlib import Path
-          for p in Path('live-probe').glob('*.body'):
-              if p.stat().st_size > 500000:
-                  p.write_bytes(p.read_bytes()[:500000])
+          import json, re
+          out=[]
+          for u in sorted(Path('live-probe-2').glob('*.url')):
+              n=u.stem
+              url=u.read_text().strip()
+              body=Path(f'live-probe-2/{n}.body')
+              headers=Path(f'live-probe-2/{n}.headers').read_text(errors='replace')
+              status=re.findall(r'HTTP/\S+ (\d+)',headers)
+              out.append({'n':n,'url':url,'status':status[-1] if status else None,'bytes':body.stat().st_size if body.exists() else None,'head':body.read_text(errors='replace')[:200] if body.exists() else ''})
+              if body.exists() and body.stat().st_size>100000:
+                  body.write_bytes(body.read_bytes()[:100000])
+          Path('live-probe-2/results.json').write_text(json.dumps(out,indent=2,ensure_ascii=False))
           PY
       - name: Commit probe results
         shell: bash
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add live-probe
-          git commit -m 'Store Winluma live translation probe' || exit 0
+          git add live-probe-2
+          git commit -m 'Store Winluma source path probe' || exit 0
           git push
