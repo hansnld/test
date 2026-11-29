@@ -1,0 +1,44 @@
+name: Winluma R10 MADLAD model 100-104
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-r10-madlad-model-100-104.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download Apache-licensed MADLAD CTranslate2 model
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'huggingface_hub==0.36.0'
+          mkdir -p model
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          repo='cstr/madlad400-3b-ct2-int8'
+          snapshot_download(repo_id=repo, local_dir='model')
+          with open('model/UPSTREAM_MODEL.txt','w',encoding='utf-8') as f:
+              f.write(repo+'\n')
+          PY
+          find model -type f -print0 | sort -z | xargs -0 sha256sum > model/SHA256SUMS.txt
+          du -sh model
+      - name: Upload model
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-r10-madlad400-ct2-int8
+          path: model
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
