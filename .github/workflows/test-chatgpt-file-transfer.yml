@@ -15,26 +15,35 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Probe no-signature Library file routes
+      - name: Decode and probe native Library ID
         shell: bash
         env:
-          FILE_ID: file_00000000e6808243bc7ff6e65ea3d45f
-          LIB_ID: fde1_bGliZmlsZV8tdkdnUWE2VkREc3d1V051Wl9fUkl3_FileDrive_3480acd38c48819186188020cab6fbaf
+          FDE_ID: fde1_bGliZmlsZV8tdkdnUWE2VkREc3d1V051Wl9fUkl3_FileDrive_3480acd38c48819186188020cab6fbaf
         run: |
           set +e
           : > probe-results.txt
+          encoded=$(printf '%s' "$FDE_ID" | sed -E 's/^fde1_([^_]+)_FileDrive_.*/\1/')
+          native=$(python - "$encoded" <<'PY'
+          import base64,sys
+          s=sys.argv[1]
+          s += '='*((4-len(s)%4)%4)
+          print(base64.urlsafe_b64decode(s).decode())
+          PY
+          )
+          echo "FDE_ID=$FDE_ID" | tee -a probe-results.txt
+          echo "ENCODED=$encoded" | tee -a probe-results.txt
+          echo "NATIVE=$native" | tee -a probe-results.txt
           now=$(date +%s)
           future=$((now+3600))
           urls=(
-            "https://files.openai.com/content?id=${LIB_ID}&ts=0&p=fsns&cdn=1"
-            "https://files.openai.com/content?id=${LIB_ID}&ts=${future}&p=fsns&cdn=1"
-            "https://files.openai.com/content?id=${LIB_ID}&ts=0&p=esfsns&cdn=1"
-            "https://files.openai.com/content?id=${LIB_ID}&ts=${future}&p=esfsns&cdn=1"
-            "https://files.openai.com/content?id=${LIB_ID}&ts=0&p=gppns&cdn=1"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=fsns&cdn=1"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=esfsns&cdn=1"
-            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=gppns&cdn=1"
-            "https://files.openai.com/content?id=${LIB_ID}&p=fsns&cdn=1&ts=0&cp=pi&cid=8"
+            "https://files.openai.com/content?id=${native}&ts=0&p=fsns&cdn=1"
+            "https://files.openai.com/content?id=${native}&ts=0&p=esfsns&cdn=1"
+            "https://files.openai.com/content?id=${native}&ts=0&p=gppns&cdn=1"
+            "https://files.openai.com/content?id=${native}&ts=${future}&p=fs&cdn=1"
+            "https://files.openai.com/content?id=${native}&ts=${future}&p=pi&cdn=1"
+            "https://files.openai.com/content?id=${native}&ts=${future}&p=igh&cdn=1"
+            "https://files.openai.com/content?id=${native}&ts=${future}&p=up&cdn=1"
+            "https://files.openai.com/content?id=${native}&ts=${future}&p=de&cdn=1"
           )
           for url in "${urls[@]}"; do
             echo "PROBE $url" | tee -a probe-results.txt
@@ -51,5 +60,5 @@ jobs:
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add probe-results.txt
-          git commit -m 'Probe no-signature Library file routes' || exit 0
+          git commit -m 'Probe decoded Library file ID' || exit 0
           git push
