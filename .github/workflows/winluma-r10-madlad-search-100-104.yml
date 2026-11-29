@@ -1,0 +1,45 @@
+name: Winluma R10 MADLAD search 100-104
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-r10-madlad-search-100-104.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Search public MADLAD translation models
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'huggingface_hub==0.36.0'
+          mkdir -p results
+          python - <<'PY'
+          import json
+          from huggingface_hub import list_models
+          queries = ['madlad400 ct2 int8','madlad400 3b int8','madlad400 quantized','madlad400 translation']
+          rows = {}
+          for q in queries:
+              found=[]
+              for m in list_models(search=q, limit=100, full=True):
+                  found.append({'id':m.id,'pipeline_tag':m.pipeline_tag,'tags':list(m.tags or []),'downloads':m.downloads})
+              rows[q]=found
+          with open('results/model-search.json','w',encoding='utf-8') as f:
+              json.dump(rows,f,ensure_ascii=False,indent=2)
+          PY
+      - name: Upload search result
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-r10-madlad-search
+          path: results
+          retention-days: 1
+          if-no-files-found: error
