@@ -1,0 +1,79 @@
+name: Winluma next language models
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-next-language-models.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  model:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - locale: ta
+            candidates: 'Helsinki-NLP/opus-mt-en-ta,Helsinki-NLP/opus-mt-en-tam,Helsinki-NLP/opus-mt-en-mul'
+          - locale: km
+            candidates: 'Helsinki-NLP/opus-mt-en-km,Helsinki-NLP/opus-mt-en-khm,Helsinki-NLP/opus-mt-en-mul'
+          - locale: lo
+            candidates: 'Helsinki-NLP/opus-mt-en-lo,Helsinki-NLP/opus-mt-en-lao,Helsinki-NLP/opus-mt-en-mul'
+          - locale: my
+            candidates: 'Helsinki-NLP/opus-mt-en-my,Helsinki-NLP/opus-mt-en-mya,Helsinki-NLP/opus-mt-en-mul'
+          - locale: am
+            candidates: 'Helsinki-NLP/opus-mt-en-am,Helsinki-NLP/opus-mt-en-amh,Helsinki-NLP/opus-mt-en-mul'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download first available model
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          MODEL_CANDIDATES: ${{ matrix.candidates }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'huggingface_hub==0.36.0'
+          mkdir -p model
+          python - <<'PY'
+          import os
+          from huggingface_hub import model_info, snapshot_download
+          candidates = [x.strip() for x in os.environ['MODEL_CANDIDATES'].split(',') if x.strip()]
+          selected = None
+          info = None
+          for repo in candidates:
+              try:
+                  info = model_info(repo)
+                  selected = repo
+                  break
+              except Exception as exc:
+                  print(f'Unavailable: {repo}: {exc}', flush=True)
+          if selected is None:
+              raise SystemExit('No candidate model found')
+          names = {s.rfilename for s in info.siblings}
+          weight = 'model.safetensors' if 'model.safetensors' in names else 'pytorch_model.bin'
+          patterns = [
+              'config.json', 'generation_config.json', 'metadata.json',
+              weight, 'source.spm', 'target.spm', 'tokenizer_config.json',
+              'special_tokens_map.json', 'vocab.json', 'README.md',
+          ]
+          print(f'Selected {selected} with {weight}', flush=True)
+          snapshot_download(repo_id=selected, local_dir='model', allow_patterns=patterns)
+          with open('model/UPSTREAM_MODEL.txt', 'w', encoding='utf-8') as f:
+              f.write(selected + '\n')
+          PY
+          find model -type f -print0 | sort -z | xargs -0 sha256sum > model/SHA256SUMS.txt
+          du -sh model
+      - name: Upload model
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-next-${{ matrix.locale }}
+          path: model
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
