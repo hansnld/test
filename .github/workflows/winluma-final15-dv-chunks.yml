@@ -1,0 +1,69 @@
+name: Winluma final Dhivehi model chunks
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-final15-dv-chunks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download Dhivehi model
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'huggingface_hub==0.36.0'
+          mkdir -p model
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          repo='alakxender/mt5-dhivehi-word-parallel'
+          patterns=['config.json','generation_config.json','tokenizer_config.json','special_tokens_map.json','spiece.model','model.safetensors','pytorch_model.bin','README.md','LICENSE*']
+          snapshot_download(repo_id=repo, local_dir='model', allow_patterns=patterns)
+          open('model/UPSTREAM_MODEL.txt','w',encoding='utf-8').write(repo+'\n')
+          PY
+          find model -type f -print0 | sort -z | xargs -0 sha256sum > model/SHA256SUMS.txt
+          tar -cf model.tar model
+          split -b 400M -d -a 3 model.tar model.tar.part-
+          ls -lh model.tar.part-*
+      - name: Upload part 000
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-final15-dv-part-000
+          path: model.tar.part-000
+          compression-level: 0
+          retention-days: 1
+      - name: Upload part 001
+        if: ${{ hashFiles('model.tar.part-001') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-final15-dv-part-001
+          path: model.tar.part-001
+          compression-level: 0
+          retention-days: 1
+      - name: Upload part 002
+        if: ${{ hashFiles('model.tar.part-002') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-final15-dv-part-002
+          path: model.tar.part-002
+          compression-level: 0
+          retention-days: 1
+      - name: Upload part 003
+        if: ${{ hashFiles('model.tar.part-003') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-final15-dv-part-003
+          path: model.tar.part-003
+          compression-level: 0
+          retention-days: 1
