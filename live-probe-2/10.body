@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en-US" dir="ltr" data-world="royal" data-world-motion="system">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#100219">
+    <title>Page not found · Winluma</title>
+    <meta name="description" content="Winluma is a free slogan competition. Choose your prizes each day, Check each selected prize and claim a winning prize in time.">
+    <link rel="icon" href="https://winluma.com/assets/favicon.svg?v=0.103.0" type="image/svg+xml" sizes="any">
+    <link rel="manifest" href="https://winluma.com/manifest.webmanifest?v=0.103.0">
+    <link rel="apple-touch-icon" href="https://winluma.com/assets/apple-touch-icon.png?v=0.103.0" sizes="180x180">
+        <link rel="stylesheet" href="https://winluma.com/assets/app.css?v=0.103.0">
+        <link rel="stylesheet" href="https://winluma.com/assets/navigation.css?v=0.103.0">
+        <link rel="stylesheet" href="https://winluma.com/assets/luma-light.css?v=0.103.0">
+        <link rel="stylesheet" href="https://winluma.com/assets/personal-data-v51.css?v=0.103.0">
+        <link rel="stylesheet" href="https://winluma.com/assets/pwa-v52.css?v=0.103.0">
+        <link rel="stylesheet" href="https://winluma.com/assets/worlds-v55.css?v=0.103.0">
+        <link rel="stylesheet" href="https://winluma.com/assets/worlds-v56.css?v=0.103.0">
+        <link rel="stylesheet" href="https://winluma.com/assets/public-pages-v57.css?v=0.103.0">
+        <link rel="stylesheet" href="https://winluma.com/assets/interface-v58.css?v=0.103.0">
+        <link rel="stylesheet" href="https://winluma.com/assets/page-report-v63.css?v=0.103.0">
+        <link rel="stylesheet" href="https://winluma.com/assets/interface-v82.css?v=0.103.0">
+        <link rel="stylesheet" href="https://winluma.com/assets/participation-notice-v83.css?v=0.103.0">
+        <link rel="stylesheet" href="https://winluma.com/assets/country-language-v90.css?v=0.103.0">
+    </head>
+<body id="world56-top" class="wl-world-site world57-site interface58-site is-guest  world56-player ">
+<div class="world56-scenery" aria-hidden="true"><span class="world56-sky"></span><span class="world56-motif"></span><span class="world56-horizon"></span></div><a class="wl-skip-link" href="#main-content">Skip to content</a>
+<header class="site-header wl-site-header ">
+    <div class="wl-header-inner">
+        <a class="world55-brand" href="https://winluma.com/" aria-label="Winluma home">
+            <span class="world55-crown" aria-hidden="true"></span><span aria-hidden="true">WINLUMA</span>
+        </a>
+                <a class="wl-header-task world56-quick-check" href="https://winluma.com/user/prizes/?tab=checks"><svg class="wl-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13"/><path d="M12 8H7a3 3 0 1 1 3-3l2 3zm0 0h5a3 3 0 1 0-3-3l-2 3z"/></svg><span>Check</span></a>
+                <div class="wl-country-language-v90">
+    <a class="cl90-trigger" href="https://winluma.com/country-language/?return_to=%2Fapi%2Flocale%2Fsource%3Flocale%3Den-US" data-cl90-trigger aria-label="Language and region: English · Choose your country">
+        <svg class="cl90-globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></svg>
+        <span class="cl90-trigger-short" data-cl90-trigger-short>EN</span>
+        <span class="cl90-visually-hidden"><span data-cl90-trigger-country>Choose your country</span> · <bdi data-cl90-trigger-language lang="en-US" dir="ltr">English</bdi></span>
+        <img class="cl90-flag cl90-trigger-flag" alt="" width="24" height="18" data-cl90-trigger-flag hidden>    </a>
+    <span class="cl90-visually-hidden" data-cl90-trigger-pending hidden>Saved language preference: <bdi data-cl90-trigger-requested>English</bdi> — Translation not yet available</span>
+</div>
+                <details class="wl-public-menu" data-wl-responsive-menu open>
+            <summary class="wl-menu-toggle"><svg class="wl-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></summary>
+            <div class="wl-header-navigation">
+                <div class="world56-menu-heading"><strong>Explore Winluma</strong><button class="world56-menu-close" type="button" data-world56-menu-close hidden><span aria-hidden="true">×</span>Close</button></div>
+                <nav class="wl-public-nav" aria-label="Main navigation">
+                    <a class="wl-top-link world55-style-link" href="https://winluma.com/worlds/"><span class="world55-style-dot" aria-hidden="true"></span>Your world</a>
+                    <details class="wl-dropdown " data-wl-dropdown>
+    <summary><span>Prizes</span><svg class="wl-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <ul class="wl-dropdown-panel">
+                <li><a href="https://winluma.com/prizes/">All prizes</a></li>
+                <li><a href="https://winluma.com/campaigns/">Campaigns</a></li>
+                <li><a href="https://winluma.com/products/">Products &amp; previous prizes</a></li>
+                    </ul>
+</details>
+<details class="wl-dropdown " data-wl-dropdown>
+    <summary><span>About Winluma</span><svg class="wl-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <ul class="wl-dropdown-panel">
+                <li><a href="https://winluma.com/help/">Help centre</a></li>
+                <li><a href="https://winluma.com/how-it-works/">How it works</a></li>
+                <li><a href="https://winluma.com/impact/">Winluma in numbers</a></li>
+                <li><a href="https://winluma.com/report-a-problem/">Help &amp; contact</a></li>
+                    </ul>
+</details>
+                    <a class="wl-top-link " href="https://winluma.com/sponsors/">For sponsors</a>
+                </nav>
+                <div class="wl-header-actions">
+                                            <a class="wl-top-link wl-login-link" href="https://winluma.com/login/">Sign in</a>
+                        <a class="button button-small wl-join-button" href="https://winluma.com/register/">Join for free</a>
+                                    </div>
+            </div>
+        </details>
+            </div>
+</header>
+<aside class="notice83-panel" data-participation-notice-v83 data-context="browser" data-scope="8b5c20febd2138366672e718751abfd51922dd87144cee8c54d756266af6c19b" data-version="participation-rules-2026-11-26.1" data-rules-version="site-rules-2026-11-26.1" data-status-url="https://winluma.com/participation-notice/" data-native-warning="This confirmation reloads the page. Unsaved input on this page may be lost. Continue?" aria-labelledby="notice83-heading">
+    <h2 id="notice83-heading" lang="en-US" dir="ltr">Join for free</h2>
+    <p lang="en-US" dir="ltr">Joining Winluma is free. We do our best and strive for a fair game. We can make mistakes too. We apologise if that happens.</p>
+    <form action="https://winluma.com/participation-notice/" method="post" data-no-draft data-notice83-form>
+        <input type="hidden" name="_csrf" value="796fa60972beee4076f2994c90e811341bc00afe9a7b9052b2880b8753fa618f">        <input type="hidden" name="action" value="accept">
+        <input type="hidden" name="notice" value="eyJ2ZXJzaW9uIjoicGFydGljaXBhdGlvbi1ydWxlcy0yMDI2LTExLTI2LjEiLCJsb2NhbGUiOiJlbi1VUyIsImNvcHkiOnsidGl0bGUiOiJKb2luIGZvciBmcmVlIiwiYm9keSI6IkpvaW5pbmcgV2lubHVtYSBpcyBmcmVlLiBXZSBkbyBvdXIgYmVzdCBhbmQgc3RyaXZlIGZvciBhIGZhaXIgZ2FtZS4gV2UgY2FuIG1ha2UgbWlzdGFrZXMgdG9vLiBXZSBhcG9sb2dpc2UgaWYgdGhhdCBoYXBwZW5zLiIsImFncmVlbWVudCI6IkkgYWdyZWUgdG8gdGhlIiwicnVsZXNfbGluayI6InNpdGUgcnVsZXMiLCJhY2NlcHQiOiJBZ3JlZSBhbmQgY29udGludWUiLCJzY29wZV9ub3RlIjoiVGhpcyBpcyByZW1lbWJlcmVkIG9ubHkgaW4gdGhpcyBicm93c2VyLiBTaWduIGluIHRvIHJlY29yZCBhZ3JlZW1lbnQgZm9yIHlvdXIgYWNjb3VudC4ifSwibGFuZ3VhZ2VzIjp7InRpdGxlIjoiZW4tVVMiLCJib2R5IjoiZW4tVVMiLCJhZ3JlZW1lbnQiOiJlbi1VUyIsInJ1bGVzX2xpbmsiOiJlbi1VUyIsImFjY2VwdCI6ImVuLVVTIiwic2NvcGVfbm90ZSI6ImVuLVVTIn0sInJ1bGVzIjp7InZlcnNpb24iOiJzaXRlLXJ1bGVzLTIwMjYtMTEtMjYuMSIsInBhdGgiOiIvdGVybXMvIiwibG9jYWxlIjoiZW4tVVMiLCJ0ZXh0X3NoYTI1NiI6IjdiNTdkMWVhNTUwZDA1NTUyYWMwMDQ3ZmQxOWRkNTBiYjU0NjMyYTA1Mzk3Mzc1NmIzYTRjYjE5N2NkMDNmZmEifSwidGV4dF9zaGEyNTYiOiJlYjQyMzBlMjM2MzRiYWM1NDgxZjE0ODMzYjg3ODlkMTA0MzhmMjE3NjkwMjc4ZDQ5OTk1Y2E3Yzg4MTkyZTc5Iiwic2NvcGUiOiI4YjVjMjBmZWJkMjEzODM2NjY3MmU3MTg3NTFhYmZkNTE5MjJkZDg3MTQ0Y2VlOGM1NGQ3NTYyNjZhZjZjMTliIiwiYWN0b3IiOjAsImVwb2NoIjowLCJyZXR1cm5fcGF0aCI6Ii9hcGkvbG9jYWxlL3NvdXJjZT9sb2NhbGU9ZW4tVVMiLCJyZXR1cm5fcGF0aF9raW5kIjoiYXBwX3JlbGF0aXZlX3YxIn0=">
+        <input type="hidden" name="signature" value="14ccb00ca207f281a9295ca87a313cb9dc2bd956b8a15f281d1973d64117c3b8">
+        <label class="notice83-agreement"><input type="checkbox" name="agree_rules" value="1" required data-notice83-rules><span><span lang="en-US" dir="ltr">I agree to the</span> <a href="https://winluma.com/terms/" target="_blank" rel="noopener" lang="en-US" dir="ltr">site rules</a>.</span></label>
+        <button type="submit" data-notice83-accept lang="en-US" dir="ltr">Agree and continue</button>
+    </form>
+    <p class="notice83-scope" lang="en-US" dir="ltr">This is remembered only in this browser. Sign in to record agreement for your account.</p>
+    <noscript><p class="notice83-scope">This confirmation reloads the page. Save any other input on this page first.</p></noscript>
+    <p data-notice83-error hidden role="alert" data-unavailable="Your agreement could not be saved. Please try again." data-changed="Your session has changed. Keep a copy of your input, then refresh the page to agree." data-required="First tick the box to agree to the site rules."></p>
+</aside>
+    
+<div id="app-update-banner" class="app-update-banner" hidden><div class="container"><span>A new version of Winluma is ready.</span><button type="button" class="button button-small" data-apply-update>Update now</button></div></div>
+<main id="main-content" tabindex="-1">
+        <section class="interface58-message interface58-error" aria-labelledby="interface58-message-title">
+    <div class="interface58-status"><span class="interface58-status-icon" aria-hidden="true">!</span><span>404</span></div>
+    <h1 id="interface58-message-title">Page not found</h1>
+    <p class="preline interface58-message-copy">This Winluma page does not exist or has moved.</p>
+    <div class="interface58-message-actions"><a class="button" href="https://winluma.com/">Back to Winluma</a></div>
+</section>
+</main>
+
+<footer class="site-footer">
+    <div class="container footer-grid">
+        <div>
+            <a class="world55-brand" href="https://winluma.com/" aria-label="Winluma home">
+                <span class="world55-crown" aria-hidden="true"></span><span aria-hidden="true">WINLUMA</span>
+            </a>
+            <p>Join for free with one slogan and motivation. Choose your prizes each day, Check them after publication and claim a winning prize before its displayed deadline.</p>
+        </div>
+        <div>
+            <h3>Platform</h3>
+            <a href="https://winluma.com/how-it-works/">How it works</a>
+            <a href="https://winluma.com/prizes/">Prizes</a>
+            <a href="https://winluma.com/campaigns/">Campaigns</a>
+            <a href="https://winluma.com/products/">Products and previous prizes</a>
+            <a href="https://winluma.com/impact/">Winluma in numbers</a>
+            <a href="https://winluma.com/worlds/">Choose your world</a>
+        </div>
+        <div>
+            <h3>Business</h3>
+            <a href="https://winluma.com/sponsors/">Become a sponsor</a>
+            <span>winluma.com</span>
+        </div>
+        <div>
+            <h3>Terms</h3>
+            <a href="https://winluma.com/terms/">Participation terms</a>
+            <a href="https://winluma.com/privacy/">Privacy</a>
+            <a href="https://winluma.com/report-a-problem/">Report a problem</a>
+        </div>
+    </div>
+    <div class="container footer-bottom">
+        <span>© 2026 Winluma</span>
+                <span>Daily rounds follow the participating country’s time zone. Your Luma shows the exact schedule.</span>
+        <a class="world56-back-top" href="#world56-top"><span aria-hidden="true">↑</span>Back to top</a>
+    </div>
+</footer>
+<script type="application/json" id="winluma-client-locale">{"locale":"en-US","app":{"draft_pending":"A copy of earlier input is available in this tab. Check whether it was processed before restoring it.","restore_input":"Restore input","discard_copy":"Discard copy"},"achievements":{"close":"Close","sound":"Play short sound","more":"More achievements","next":"Continue","awarded":"Recorded on"},"pwa":{"tools":"App and connection","close":"Close","install":"Install Winluma","installHelp":"Installation help","browser":"You are using Winluma in a browser.","installed":"Winluma is open as an app.","installAccepted":"The browser received your installation choice. Complete installation there.","installDismissed":"Installation skipped. You can keep using Winluma in this browser.","iosHelp":"Open Winluma in Safari. Choose Share, then Add to Home Screen. If that option is missing, open the Safari menu first.","otherHelp":"Open your browser menu and look for Install app or Add to Home screen. If neither is available, you can continue using the website.","checking":"Checking connection\u2026","reachable":"The website is reachable.","offline":"No network connection. Your input stays in this open page. Nothing will be sent automatically.","unavailable":"Winluma is not reachable now. This does not confirm any earlier action. Check the connection again.","reconnected":"The website is reachable again. Check the current page before repeating an earlier action.","checkConnection":"Check connection","checkUpdate":"Check for update","updateChecking":"Checking for an app update\u2026","updateReady":"An update is ready. You choose when this page refreshes.","updateCurrent":"The update check is complete. No update is waiting now.","updateFailed":"The update check could not finish now. You can keep using this page.","updateUnavailable":"This browser does not offer app updates here. You can keep using the website.","updateNow":"Refresh now","later":"Later","unsaved":"You have unsaved changes. Leave this page and lose those changes?","offlineSubmit":"Not sent: there is no network connection. Your input is still on this page. Reconnect, then submit it yourself.","sending":"Your request is being sent. Wait for confirmation from Winluma.","slow":"No confirmation has arrived yet. The request may still have been processed. Check the current page before submitting again.","checkPage":"View current page","checkPageConfirm":"Open the current page to check the outcome. Unsaved input on this page will be lost; the earlier request will not be sent again. Continue?","notification":"You opened a Winluma notification. Your current page has been preserved.","openNotification":"Open notification","refreshOffline":"Try again","pageVersion":"Page version","appInstalled":"Winluma is installed.","updateReadyShort":"update ready"}}</script>
+<script type="application/json" id="winluma-country-language-v90">{"countries":{},"languages":{"en-US":{"id":"en-US","native_name":"English","english_name":"English","direction":"ltr","available":true}},"state":{"country":null,"locale":"en-US","requested_locale":"en-US","country_source":"manual","language_source":"fallback","country_locked":false,"detected_country":null,"geo_source":"untrusted_proxy","geo_configured":true,"geo_dataset":null,"device_languages":[],"preferred_device_locale":null,"unsupported_device_languages":[],"recommended_locales":["en-US"],"language_available":true,"fallback_reason":null,"saved_country":false,"saved_language":false,"country_change_path":null},"text":{"title":"Language and region","unknown":"Choose your country","pending":"Translation not yet available","requested":"Saved language preference","close":"Close","next_page":"On the next page"},"endpoint":"https://winluma.com/country-language/","return_to":"/api/locale/source?locale=en-US","csrf":"796fa60972beee4076f2994c90e811341bc00afe9a7b9052b2880b8753fa618f","page_locale":"en-US","copy_locale":"en","personal_hidden":false}</script>
+<script>window.WINLUMA_APP={"baseUrl":"https://winluma.com","csrf":"796fa60972beee4076f2994c90e811341bc00afe9a7b9052b2880b8753fa618f","pushPublicKey":"BIDdZl6Coe6SHdKmjM5IBY3cJBmkZzXzN3Cdzz5tEM0iNA9MT1KHe-LduXTytX3Ptftx2IqrfWjV6csEVLLCvbA","locale":"en-US","timezone":"Europe/Amsterdam","ui":{"confirm":"Are you sure?","copied":"Copied","countdown":"{hours}h {minutes}m {seconds}s","location_unsupported":"This browser does not support location services.","location_requesting":"Requesting your location once\u2026","location_set":"Location has been entered for this search only.","location_denied":"Location was not shared. You can continue without a distance filter.","draft_restored":"Unsubmitted input from this tab has been restored.","update_waiting":"An update is ready. Finish your form before refreshing the page.","update_unsaved":"Your form has not been submitted. Refresh this page anyway?"},"personalHidden":false,"personalPage":false,"draftScope":""};</script>
+<script src="https://winluma.com/assets/personal-data-v51.js?v=0.103.0" defer></script>
+<script src="https://winluma.com/assets/app.js?v=0.103.0" defer></script>
+<script src="https://winluma.com/assets/participation-notice-v83.js?v=0.103.0" defer></script>
+<script src="https://winluma.com/assets/pwa-v52.js?v=0.103.0" defer></script>
+<script src="https://winluma.com/assets/country-language-v90.js?v=0.103.0" defer></script>
+<script src="https://winluma.com/assets/navigation.js?v=0.103.0" defer></script>
+<script src="https://winluma.com/assets/worlds-v56.js?v=0.103.0" defer></script>
+<span hidden data-interface58-copy data-invalid-title="Check these fields" data-invalid-intro="Choose a message to go to the field." data-field-label="Field" data-field-problem="Check this field."></span>
+<script src="https://winluma.com/assets/interface-v58.js?v=0.103.0" defer></script>
+<div class="pr63" data-page-report-v63 data-page-path="/api/locale/source/" data-copy="{&quot;select&quot;:&quot;Mark the part of the page&quot;,&quot;reselect&quot;:&quot;Mark again&quot;,&quot;selecting&quot;:&quot;Tap the location or draw a box. With the keyboard: arrows move, Shift+arrows resize, Enter confirms. Escape cancels.&quot;,&quot;none&quot;:&quot;No marker&quot;,&quot;point&quot;:&quot;Point&quot;,&quot;rectangle&quot;:&quot;Box&quot;,&quot;sending&quot;:&quot;Sending your report…&quot;,&quot;sent&quot;:&quot;Your report has been received.&quot;,&quot;invalid&quot;:&quot;Check your description and email address and try again.&quot;,&quot;invalid_context&quot;:&quot;Mark the location again before sending.&quot;,&quot;expired&quot;:&quot;Your session has changed. Refresh the page and try again.&quot;,&quot;changed&quot;:&quot;This submission was already used for different content. Close the report and start again.&quot;,&quot;connection&quot;:&quot;Receipt could not be confirmed. Your input remains here. Check your connection and deliberately try again.&quot;,&quot;moved&quot;:&quot;Marking was interrupted because the window changed. A previously recorded marker is kept. You can mark again or send the report as it is.&quot;,&quot;required_selection&quot;:&quot;Mark the location of the problem first.&quot;,&quot;reference&quot;:&quot;Reference&quot;,&quot;browser_note&quot;:&quot;The browser header of this request will be included.&quot;,&quot;time_note&quot;:&quot;The server records the receipt time when you send.&quot;}" data-world-names="{&quot;royal&quot;:&quot;Royal Luxury&quot;,&quot;crystal&quot;:&quot;Crystal World&quot;,&quot;fire&quot;:&quot;Fire &amp; Thunder&quot;,&quot;unicorn&quot;:&quot;Unicorn Dreams&quot;,&quot;forest&quot;:&quot;Enchanted Forest&quot;,&quot;lava&quot;:&quot;Lava World&quot;,&quot;alien&quot;:&quot;Alien World&quot;,&quot;technology&quot;:&quot;Technology&quot;,&quot;lion&quot;:&quot;Lion Kingdom&quot;,&quot;horror&quot;:&quot;Horror World&quot;}">
+    <a class="pr63-launch" href="https://winluma.com/report-a-problem/" aria-label="Report a problem on this page" data-pr63-open><span aria-hidden="true">!</span>Report a problem</a>
+    <dialog class="pr63-dialog" aria-labelledby="pr63-title" aria-describedby="pr63-intro" data-pr63-dialog>
+        <header><h2 id="pr63-title">What went wrong?</h2><button type="button" class="pr63-close" data-pr63-close aria-label="Close">×</button></header>
+        <p id="pr63-intro">Describe the problem. You can mark the location if that helps. Your report goes to support.</p>
+        <form method="post" action="https://winluma.com/report-a-problem/" data-pr63-form data-no-draft>
+            <input type="hidden" name="_csrf" value="796fa60972beee4076f2994c90e811341bc00afe9a7b9052b2880b8753fa618f"><input type="hidden" name="action" value="page_report_v63"><input type="hidden" name="request_id" value=""><input type="hidden" name="context" value="">
+            <label>Email address for a reply<input type="email" name="email" maxlength="254" autocomplete="email" required></label>            <label>Description<textarea name="description" minlength="10" maxlength="4000" rows="4" required></textarea></label>
+            <p class="pr63-help">This window will hide briefly. Tap the location or draw a box with your mouse or finger. Nothing on the page will be activated. The marked location stays saved while you finish your report.</p>
+            <button type="button" class="pr63-secondary" data-pr63-select>Mark the part of the page</button>
+            <button type="button" class="pr63-secondary" data-pr63-clear hidden>Clear marker</button>
+            <section class="pr63-review" aria-labelledby="pr63-review-title"><h3 id="pr63-review-title">This will be included</h3>
+                <dl><div><dt>Page</dt><dd>https://winluma.com/api/locale/source/</dd></div>
+                <div><dt>Marked location</dt><dd data-pr63-location>No marker</dd></div>
+                <div><dt>Visible page window</dt><dd data-pr63-viewport>—</dd></div>
+                <div><dt>Screen</dt><dd data-pr63-screen>—</dd></div>
+                <div><dt>Selected world</dt><dd data-pr63-world>—</dd></div></dl>
+                                <p class="pr63-help">The browser header of this request will be included. The server records the receipt time when you send.</p>
+            </section>
+            <p class="pr63-help">We include only your description, marker, safe page URL, screen size, browser, receipt time and world. No entered fields, passwords, page content or automatic screenshot.</p>
+            <p class="pr63-status" role="status" aria-live="polite" data-pr63-status></p>
+            <div class="pr63-actions"><button type="button" class="pr63-secondary" data-pr63-close>Close</button><button type="submit" data-pr63-send>Send report</button></div>
+        </form>
+    </dialog>
+    <div class="pr63-capture" data-pr63-capture hidden tabindex="0" role="dialog" aria-modal="true" aria-label="Mark the part of the page" aria-describedby="pr63-capture-help">
+        <div class="pr63-capture-bar"><p id="pr63-capture-help">Tap the location or draw a box. With the keyboard: arrows move, Shift+arrows resize, Enter confirms. Escape cancels.</p><div><button type="button" data-pr63-accept>Use this marker</button><button type="button" data-pr63-cancel>Cancel marking</button><button type="button" data-pr63-dock>Move controls</button></div></div>
+        <span class="pr63-marker" data-pr63-marker aria-hidden="true"></span>
+    </div>
+</div>
+<script src="https://winluma.com/assets/page-report-v63.js?v=0.103.0" defer></script></body>
+</html>
