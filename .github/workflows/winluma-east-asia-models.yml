@@ -1,0 +1,69 @@
+name: Winluma East Asia translation models
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-east-asia-models.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  model:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - locale: vi
+            repo: Helsinki-NLP/opus-mt-en-vi
+          - locale: th-mul
+            repo: Helsinki-NLP/opus-mt-en-mul
+          - locale: ja
+            repo: Helsinki-NLP/opus-mt-en-jap
+          - locale: ko
+            repo: Helsinki-NLP/opus-mt-tc-big-en-ko
+          - locale: zh
+            repo: Helsinki-NLP/opus-mt-en-zh
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download translation model
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          MODEL_REPO: ${{ matrix.repo }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'huggingface_hub==0.36.0'
+          mkdir -p model
+          python - <<'PY'
+          import os
+          from huggingface_hub import model_info, snapshot_download
+          repo = os.environ['MODEL_REPO']
+          info = model_info(repo)
+          names = {s.rfilename for s in info.siblings}
+          weight = 'model.safetensors' if 'model.safetensors' in names else 'pytorch_model.bin'
+          patterns = [
+              'config.json', 'generation_config.json', 'metadata.json',
+              weight, 'source.spm', 'target.spm', 'tokenizer_config.json',
+              'special_tokens_map.json', 'vocab.json', 'README.md',
+          ]
+          print(f'Downloading {repo} with {weight}', flush=True)
+          snapshot_download(repo_id=repo, local_dir='model', allow_patterns=patterns)
+          with open('model/UPSTREAM_MODEL.txt', 'w', encoding='utf-8') as f:
+              f.write(repo + '\n')
+          PY
+          find model -type f -print0 | sort -z | xargs -0 sha256sum > model/SHA256SUMS.txt
+          du -sh model
+      - name: Upload translation model
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-eastasia-${{ matrix.locale }}
+          path: model
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
