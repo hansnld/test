@@ -1,4 +1,4 @@
-name: Winluma Round10 64-68 Nepali model
+name: Winluma Round10 64-68 Nepali CTranslate2 model
 
 on:
   push:
@@ -17,40 +17,42 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Download English to Nepali translation model
+      - name: Download and convert HPLT English to Nepali model
+        shell: bash
         env:
           HF_HUB_DISABLE_XET: '1'
-          MODEL_REPO: itsbib/MarianMT-English-Nepali-Translation
-        shell: bash
         run: |
           set -euxo pipefail
-          python -m pip install 'huggingface_hub==0.36.0'
-          mkdir -p model
+          python -m pip install 'huggingface_hub==0.36.0' 'ctranslate2==4.9.1' 'sentencepiece==0.2.1'
+          mkdir -p source output
           python - <<'PY'
-          import os
-          from huggingface_hub import model_info, snapshot_download
-          repo = os.environ['MODEL_REPO']
-          info = model_info(repo)
-          names = {item.rfilename for item in info.siblings}
-          weight = 'model.safetensors' if 'model.safetensors' in names else 'pytorch_model.bin'
-          patterns = [
-              'config.json', 'generation_config.json', 'metadata.json',
-              weight, 'source.spm', 'target.spm', 'tokenizer_config.json',
-              'special_tokens_map.json', 'vocab.json', 'sentencepiece.bpe.model',
-              'spiece.model', 'README.md',
-          ]
-          print(f'Downloading {repo} with {weight}', flush=True)
-          snapshot_download(repo_id=repo, local_dir='model', allow_patterns=patterns)
-          with open('model/UPSTREAM_MODEL.txt', 'w', encoding='utf-8') as handle:
-              handle.write(repo + '\n')
+          from huggingface_hub import snapshot_download
+          snapshot_download(
+              repo_id='HPLT/translate-en-ne-v2.0-hplt_opus',
+              local_dir='source',
+              allow_patterns=[
+                  'README.md',
+                  'model.npz.best-chrf.npz',
+                  'model.en-ne.spm',
+                  'model.en-ne.vocab',
+              ],
+          )
           PY
-          find model -type f -print0 | sort -z | xargs -0 sha256sum > model/SHA256SUMS.txt
-          du -sh model
-      - name: Upload Nepali translation model
+          ct2-marian-converter \
+            --model_path source/model.npz.best-chrf.npz \
+            --vocab_paths source/model.en-ne.vocab source/model.en-ne.vocab \
+            --output_dir output/model \
+            --quantization int8
+          cp source/model.en-ne.spm output/model.en-ne.spm
+          cp source/README.md output/UPSTREAM_README.md
+          printf '%s\n' 'HPLT/translate-en-ne-v2.0-hplt_opus' > output/UPSTREAM_MODEL.txt
+          find output -type f -print0 | sort -z | xargs -0 sha256sum > output/SHA256SUMS.txt
+          du -sh source output
+      - name: Upload converted Nepali translation model
         uses: actions/upload-artifact@v4
         with:
-          name: winluma-r10-nepali
-          path: model
+          name: winluma-r10-nepali-ct2
+          path: output
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
