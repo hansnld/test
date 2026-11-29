@@ -1,0 +1,70 @@
+name: Winluma R10 low-resource models 100-104
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-r10-lowresource-100-104.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  model:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - locale: dv-MV
+            candidates: 'lingvanex/english-to-dhivehi-translation|Helsinki-NLP/opus-mt-en-dv|Helsinki-NLP/opus-mt-en-div'
+          - locale: dz-BT
+            candidates: 'lingvanex/english-to-dzongkha-translation|Helsinki-NLP/opus-mt-en-dz|Helsinki-NLP/opus-mt-en-dzo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Resolve and download public model
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          CANDIDATES: ${{ matrix.candidates }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'huggingface_hub==0.36.0'
+          mkdir -p model
+          python - <<'PY'
+          import os
+          from huggingface_hub import model_info, snapshot_download
+          candidates = os.environ['CANDIDATES'].split('|')
+          selected = None
+          errors = []
+          for repo in candidates:
+              try:
+                  model_info(repo)
+                  selected = repo
+                  break
+              except Exception as exc:
+                  errors.append(f'{repo}: {type(exc).__name__}: {exc}')
+          if not selected:
+              raise RuntimeError('No candidate model resolved:\n' + '\n'.join(errors))
+          print('SELECTED=' + selected, flush=True)
+          snapshot_download(
+              repo_id=selected,
+              local_dir='model',
+              allow_patterns=['*.json','*.spm','*.model','*.bin','*.safetensors','*.txt','README.md'],
+          )
+          with open('model/UPSTREAM_MODEL.txt','w',encoding='utf-8') as f:
+              f.write(selected + '\n')
+          PY
+          find model -type f -print0 | sort -z | xargs -0 sha256sum > model/SHA256SUMS.txt
+          du -sh model
+      - name: Upload model
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-r10-${{ matrix.locale }}
+          path: model
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
