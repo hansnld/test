@@ -1,0 +1,37 @@
+name: Test ChatGPT file transfer
+
+on:
+  push:
+    paths:
+      - '.github/workflows/test-chatgpt-file-transfer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Probe candidate download URLs
+        shell: bash
+        env:
+          FILE_ID: file_00000000e93482108ddc8987134a3ebc
+        run: |
+          set +e
+          urls=(
+            "https://chatgpt.com/backend-api/files/${FILE_ID}/download"
+            "https://chatgpt.com/backend-api/files/${FILE_ID}"
+            "https://chatgpt.com/files/${FILE_ID}/download"
+            "https://files.oaiusercontent.com/${FILE_ID}"
+            "https://files.oaiusercontent.com/file/${FILE_ID}"
+          )
+          for url in "${urls[@]}"; do
+            echo "PROBE $url"
+            curl -L -sS --max-time 30 -o probe.bin -w 'HTTP=%{http_code} SIZE=%{size_download} TYPE=%{content_type} FINAL=%{url_effective}\n' "$url"
+            file probe.bin 2>/dev/null || true
+            head -c 120 probe.bin 2>/dev/null | tr '\n' ' ' || true
+            echo
+            rm -f probe.bin
+          done
