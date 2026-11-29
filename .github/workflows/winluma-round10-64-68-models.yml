@@ -15,16 +15,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - locale: tg
-            repo: Helsinki-NLP/opus-mt-en-tg
-          - locale: tk
-            repo: Helsinki-NLP/opus-mt-en-tk
-          - locale: mn
-            repo: Helsinki-NLP/opus-mt-en-mn
-          - locale: ne
-            repo: Helsinki-NLP/opus-mt-en-ne
-          - locale: si
-            repo: Helsinki-NLP/opus-mt-en-si
+          - locale: tgk
+            repo: Helsinki-NLP/opus-mt-en-tgk
+          - locale: tuk
+            repo: Helsinki-NLP/opus-mt-en-tuk
+          - locale: mon
+            repo: Helsinki-NLP/opus-mt-en-mon
+          - locale: npi
+            repo: Helsinki-NLP/opus-mt-en-npi
+          - locale: sin
+            repo: Helsinki-NLP/opus-mt-en-sin
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -67,5 +67,3 @@ jobs:
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
-
-# second commit triggers the push workflow
