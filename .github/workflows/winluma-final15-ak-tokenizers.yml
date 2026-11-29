@@ -1,0 +1,38 @@
+name: Winluma Akan tokenizer files
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-final15-ak-tokenizers.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tokenizers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download tokenizer files
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'huggingface_hub==0.36.0'
+          mkdir -p tokenizer
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          snapshot_download(repo_id='malinali-app/opus-mt-en-tw', local_dir='tokenizer', allow_patterns=['tokenizer-enc.json','tokenizer-dec.json'])
+          PY
+          find tokenizer -type f -print0 | sort -z | xargs -0 sha256sum > tokenizer/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winluma-final15-ak-tokenizers
+          path: tokenizer
+          compression-level: 0
+          retention-days: 1
