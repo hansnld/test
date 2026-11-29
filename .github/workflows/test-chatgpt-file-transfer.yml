@@ -15,29 +15,29 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Probe OpenAI CDN file routes
+      - name: Probe files.openai.com signed parameter requirements
         shell: bash
         env:
           FILE_ID: file_00000000e93482108ddc8987134a3ebc
         run: |
           set +e
           : > probe-results.txt
+          now=$(date +%s)
           urls=(
-            "https://files.openai.com/content?id=${FILE_ID}"
-            "https://files.openai.com/content?id=${FILE_ID}&cdn=1"
-            "https://files.openai.com/content/${FILE_ID}"
-            "https://files.openai.com/${FILE_ID}"
-            "https://cdn.openai.com/${FILE_ID}"
-            "https://files.oaiusercontent.com/content?id=${FILE_ID}"
-            "https://files.oaiusercontent.com/content/${FILE_ID}"
-            "https://chatgpt.com/backend-api/files/${FILE_ID}/download?cdn=1"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=pi"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=${now}&p=pi"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=fs"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=dl"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=pi&cid=8"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=0&p=pi&cp=pi&cid=8"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=${now}&p=pi&cp=pi&cid=8"
+            "https://files.openai.com/content?id=${FILE_ID}&ts=${now}&p=pi&cp=pi&cid=8&sig=x"
           )
           for url in "${urls[@]}"; do
             echo "PROBE $url" | tee -a probe-results.txt
             curl -L -sS --max-time 40 -o probe.bin -w 'HTTP=%{http_code} SIZE=%{size_download} TYPE=%{content_type} FINAL=%{url_effective}\n' "$url" | tee -a probe-results.txt
-            file probe.bin 2>/dev/null | tee -a probe-results.txt || true
-            printf 'HEAD=' >> probe-results.txt
-            head -c 160 probe.bin 2>/dev/null | base64 -w0 >> probe-results.txt || true
+            printf 'BODY=' >> probe-results.txt
+            head -c 400 probe.bin 2>/dev/null | base64 -w0 >> probe-results.txt || true
             echo >> probe-results.txt
             rm -f probe.bin
           done
@@ -47,5 +47,5 @@ jobs:
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add probe-results.txt
-          git commit -m 'Probe OpenAI CDN file routes' || exit 0
+          git commit -m 'Probe OpenAI signed file parameters' || exit 0
           git push
