@@ -1,0 +1,21 @@
+HTTP/2 200 
+date: Sun, 29 Nov 2026 11:02:32 GMT
+content-type: text/html; charset=UTF-8
+cache-control: private, no-store
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+expires: Thu, 19 Nov 1981 08:52:00 GMT
+permissions-policy: camera=(), microphone=(), geolocation=()
+pragma: no-cache
+referrer-policy: strict-origin-when-cross-origin
+server: cloudflare
+set-cookie: winluma_session=cac8f9cf54fa12f63e4f74a636f680fd; path=/; secure; HttpOnly; SameSite=Lax
+vary: Cookie, Accept-Language,Accept-Encoding
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+x-powered-by: CyberPanel-OLS/2.5.7
+x-turbo-charged-by: LiteSpeed
+cf-cache-status: DYNAMIC
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=kAUAxtONVmzm5RaNqaZrUqjuO0NltPA6mIbA4HdpZWcMS2KZ%2B5FM3E81lv8MnPTB%2F%2B%2FEzj%2FQk9PUx3UuKmVshJHXka3NIaVKMoDgeGvoJgiE%2BE2xRkEaEtFwZesX0Q%3D%3D"}]}
+cf-ray: a6211ee42822072c-MSP
+alt-svc: h3=":443"; ma=86400
+
