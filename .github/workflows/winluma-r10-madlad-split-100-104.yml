@@ -1,0 +1,88 @@
+name: Winluma R10 MADLAD split 100-104
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-r10-madlad-split-100-104.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download and split Apache-licensed MADLAD model
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'huggingface_hub==0.36.0'
+          mkdir -p model parts
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          repo='cstr/madlad400-3b-ct2-int8'
+          snapshot_download(repo_id=repo, local_dir='model')
+          with open('model/UPSTREAM_MODEL.txt','w',encoding='utf-8') as f:
+              f.write(repo+'\n')
+          PY
+          find model -type f -print0 | sort -z | xargs -0 sha256sum > model/SHA256SUMS.txt
+          tar -cf parts/model.tar model
+          split -b 400M -d -a 2 parts/model.tar parts/model.part.
+          rm parts/model.tar
+          ls -lh parts
+          test "$(find parts -name 'model.part.*' | wc -l)" -eq 8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winluma-r10-madlad-part-00
+          path: parts/model.part.00
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winluma-r10-madlad-part-01
+          path: parts/model.part.01
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winluma-r10-madlad-part-02
+          path: parts/model.part.02
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winluma-r10-madlad-part-03
+          path: parts/model.part.03
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winluma-r10-madlad-part-04
+          path: parts/model.part.04
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winluma-r10-madlad-part-05
+          path: parts/model.part.05
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winluma-r10-madlad-part-06
+          path: parts/model.part.06
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winluma-r10-madlad-part-07
+          path: parts/model.part.07
+          compression-level: 0
+          retention-days: 1
