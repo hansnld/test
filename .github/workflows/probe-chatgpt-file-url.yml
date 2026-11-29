@@ -1,0 +1,51 @@
+name: Probe ChatGPT file URL
+
+on:
+  push:
+    paths:
+      - '.github/workflows/probe-chatgpt-file-url.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe candidate file endpoints
+        shell: bash
+        run: |
+          set -u
+          mkdir -p probe
+          FILE_ID='file_000000005c6c81f4b1628dcd824096f4'
+          urls=(
+            "https://files.oaiusercontent.com/${FILE_ID}"
+            "https://files.oaiusercontent.com/files/${FILE_ID}"
+            "https://chatgpt.com/backend-api/files/download/${FILE_ID}?post_id=&inline=false"
+            "https://chatgpt.com/backend-api/files/${FILE_ID}/download"
+            "https://chatgpt.com/backend-api/conversation/attachment/${FILE_ID}/download"
+            "https://chat.openai.com/backend-api/files/${FILE_ID}/download"
+          )
+          i=0
+          for url in "${urls[@]}"; do
+            i=$((i+1))
+            {
+              echo "URL: $url"
+              curl -sS -L --max-time 20 -D "probe/headers-${i}.txt" -o "probe/body-${i}.bin" -w 'HTTP=%{http_code}\nTYPE=%{content_type}\nSIZE=%{size_download}\nFINAL=%{url_effective}\n' "$url" || true
+              echo
+              echo 'HEADERS:'
+              cat "probe/headers-${i}.txt" || true
+              echo
+              echo 'BODY PREVIEW:'
+              head -c 1000 "probe/body-${i}.bin" 2>/dev/null || true
+              echo
+              echo '-----'
+            } >> probe/report.txt 2>&1
+          done
+          cat probe/report.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chatgpt-file-url-probe
+          path: probe
+          retention-days: 1
