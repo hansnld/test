@@ -7,18 +7,20 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
       - name: Probe public site and likely translation paths
         shell: bash
         run: |
           set -euxo pipefail
-          mkdir -p probe
+          rm -rf live-probe
+          mkdir -p live-probe
           for url in \
             'https://winluma.com/' \
             'https://winluma.com/robots.txt' \
@@ -30,13 +32,21 @@ jobs:
             'https://winluma.com/locales/en.json' \
             'https://winluma.com/lang/en.json'; do
             name=$(echo "$url" | sed 's#https://##; s#[^A-Za-z0-9._-]#_#g')
-            curl -k -L --max-time 30 -D "probe/${name}.headers" -o "probe/${name}.body" "$url" || true
+            curl -k -L --max-time 30 -D "live-probe/${name}.headers" -o "live-probe/${name}.body" "$url" || true
           done
-          grep -RniE 'translation|locale|language|resources/interface|\.json|campaign_economics|manufacturer_workspace' probe > probe/grep.txt || true
-          find probe -type f -maxdepth 1 -printf '%f %s bytes\n' | sort > probe/files.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: winluma-live-translation-probe
-          path: probe
-          retention-days: 1
-          if-no-files-found: error
+          grep -RniE 'translation|locale|language|resources/interface|\.json|campaign_economics|manufacturer_workspace' live-probe > live-probe/grep.txt || true
+          find live-probe -type f -maxdepth 1 -printf '%f %s bytes\n' | sort > live-probe/files.txt
+          python - <<'PY'
+          from pathlib import Path
+          for p in Path('live-probe').glob('*.body'):
+              if p.stat().st_size > 500000:
+                  p.write_bytes(p.read_bytes()[:500000])
+          PY
+      - name: Commit probe results
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add live-probe
+          git commit -m 'Store Winluma live translation probe' || exit 0
+          git push
