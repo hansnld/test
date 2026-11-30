@@ -1,0 +1,60 @@
+name: Validate Winluma second-audit overrides
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-second-audit-validate-overrides.yml'
+      - 'winluma-second-audit/overrides-*.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate override JSON and contracts
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, re
+          from collections import Counter
+          from pathlib import Path
+          files = sorted(Path('winluma-second-audit').glob('overrides-*.json'))
+          merged = {}
+          by_file = {}
+          duplicates = []
+          artifact_re = re.compile(r'@ ?info|whatsthis|tooltip|structural navigation|print operation status|undo-type|(?:invalidtextattr|vertical-aligntextattr|textattr)|QFontDatabase|@ ?shell', re.I)
+          invalid = []
+          for path in files:
+              data = json.loads(path.read_text(encoding='utf-8'))
+              by_file[path.name] = len(data)
+              for key, value in data.items():
+                  if key in merged: duplicates.append(key)
+                  merged[key] = value
+                  if '|' not in key or not value.strip() or artifact_re.search(value): invalid.append(key)
+          locales = Counter(key.split('|',1)[0] for key in merged)
+          report = {
+              'files': by_file,
+              'total_overrides': len(merged),
+              'locale_count': len(locales),
+              'overrides_by_locale': dict(sorted(locales.items())),
+              'duplicates': duplicates,
+              'invalid': invalid,
+              'status': 'PASS' if not duplicates and not invalid and len(merged) >= 400 else 'FAIL'
+          }
+          print(json.dumps(report, ensure_ascii=False, indent=2))
+          Path('winluma-second-audit-overrides-validation.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n')
+          if report['status'] != 'PASS': raise SystemExit(1)
+          PY
+      - name: Commit validation report
+        shell: bash
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git pull --rebase
+          git add winluma-second-audit-overrides-validation.json
+          git commit -m 'Record Winluma second-audit override validation' || exit 0
+          git push
