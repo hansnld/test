@@ -1,0 +1,336 @@
+name: Winluma final 109-language second audit
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-second-audit-final.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  receive-audit-fix-and-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare encrypted one-file receiver with browser uploader
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'cryptography>=43,<47'
+          mkdir -p /tmp/winluma-upload /tmp/winluma-input
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /tmp/winluma-private.pem
+          openssl pkey -in /tmp/winluma-private.pem -pubout -out /tmp/winluma-public.pem
+          openssl rand -hex 24 > /tmp/winluma-token
+          cat > /tmp/winluma_receiver.py <<'PY'
+          import html, json, re
+          from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+          from pathlib import Path
+          from urllib.parse import unquote
+
+          token = Path('/tmp/winluma-token').read_text().strip()
+          public_key = Path('/tmp/winluma-public.pem').read_text()
+          out = Path('/tmp/winluma-upload')
+          expected_name = 'audited109.zip'
+
+          uploader = f'''<!doctype html>
+          <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>Winluma final translation upload</title>
+          <style>body{{font:16px system-ui;max-width:760px;margin:40px auto;padding:0 20px;background:#07152d;color:#fff}}button{{background:#ff6a00;color:#fff;border:0;border-radius:8px;padding:12px 18px;font-weight:700}}input{{display:block;margin:20px 0}}pre{{white-space:pre-wrap;background:#10254a;padding:14px;border-radius:8px}}</style></head>
+          <body><h1>Winluma — final 109-language audit</h1><p>Select <strong>Winluma_Round10_ALL_109_LANGUAGES_AUDITED_CORRECTED_CHECKPOINT.zip</strong>. The file is encrypted in your browser before upload.</p>
+          <input id="file" type="file" accept=".zip"><button id="send">Encrypt and upload</button><pre id="status">Ready.</pre>
+          <script>
+          const token={json.dumps(token)};
+          const pem={json.dumps(public_key)};
+          const status=document.getElementById('status');
+          function b64(buf){{let s='';const b=new Uint8Array(buf);for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(s)}}
+          function pemBytes(p){{const s=p.replace(/-----[^-]+-----/g,'').replace(/\s/g,'');return Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer}}
+          function hex(buf){{return [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join('')}}
+          document.getElementById('send').onclick=async()=>{{
+            try{{
+              const file=document.getElementById('file').files[0];
+              if(!file) throw new Error('Choose the ZIP file first.');
+              if(file.size<45_000_000||file.size>70_000_000) throw new Error('Unexpected file size: '+file.size+' bytes.');
+              status.textContent='Reading and encrypting '+file.name+'…';
+              const plain=await file.arrayBuffer();
+              const digest=hex(await crypto.subtle.digest('SHA-256',plain));
+              const aes=await crypto.subtle.generateKey({{name:'AES-GCM',length:256}},true,['encrypt']);
+              const raw=await crypto.subtle.exportKey('raw',aes);
+              const iv=crypto.getRandomValues(new Uint8Array(12));
+              const encrypted=await crypto.subtle.encrypt({{name:'AES-GCM',iv}},aes,plain);
+              const rsa=await crypto.subtle.importKey('spki',pemBytes(pem),{{name:'RSA-OAEP',hash:'SHA-256'}},false,['encrypt']);
+              const wrapped=await crypto.subtle.encrypt({{name:'RSA-OAEP'}},rsa,raw);
+              status.textContent='Uploading encrypted file… Keep this page open.';
+              const response=await fetch('/upload/'+token+'/audited109.zip',{{method:'POST',body:encrypted,headers:{{
+                'Content-Type':'application/octet-stream','X-Encrypted-Key':b64(wrapped),'X-IV':b64(iv),
+                'X-SHA256':digest,'X-Plain-Size':String(file.size)
+              }}}});
+              const body=await response.json();
+              if(!response.ok) throw new Error(JSON.stringify(body));
+              status.textContent='Upload complete. You may close this page and return to ChatGPT.';
+            }}catch(error){{status.textContent='Error: '+error.message}}
+          }};
+          </script></body></html>'''
+
+          class Handler(BaseHTTPRequestHandler):
+              def reply_json(self, status_code, payload):
+                  body = json.dumps(payload).encode()
+                  self.send_response(status_code)
+                  self.send_header('Content-Type', 'application/json')
+                  self.send_header('Content-Length', str(len(body)))
+                  self.end_headers()
+                  self.wfile.write(body)
+              def do_GET(self):
+                  if self.path == '/':
+                      body = uploader.encode()
+                      self.send_response(200)
+                      self.send_header('Content-Type', 'text/html; charset=utf-8')
+                      self.send_header('Content-Length', str(len(body)))
+                      self.end_headers(); self.wfile.write(body); return
+                  if self.path == '/health':
+                      self.reply_json(200, {'ok': True, 'received': (out / 'audited109.zip.enc').exists()}); return
+                  self.reply_json(404, {'error': 'not found'})
+              def do_POST(self):
+                  match = re.fullmatch(r'/upload/([^/]+)/([^/]+)', self.path)
+                  if not match or match.group(1) != token or unquote(match.group(2)) != expected_name:
+                      self.reply_json(404, {'error': 'not found'}); return
+                  try: length = int(self.headers.get('Content-Length', '0'))
+                  except ValueError: length = 0
+                  if length < 45_000_000 or length > 72_000_000:
+                      self.reply_json(400, {'error': 'invalid encrypted length', 'length': length}); return
+                  meta = {
+                      'encrypted_key': self.headers.get('X-Encrypted-Key', ''),
+                      'iv': self.headers.get('X-IV', ''),
+                      'sha256': self.headers.get('X-SHA256', ''),
+                      'plain_size': self.headers.get('X-Plain-Size', ''),
+                  }
+                  if not all(meta.values()): self.reply_json(400, {'error': 'missing encryption metadata'}); return
+                  temp = out / 'audited109.zip.enc.tmp'; final = out / 'audited109.zip.enc'
+                  remaining = length
+                  with temp.open('wb') as stream:
+                      while remaining:
+                          chunk = self.rfile.read(min(1024 * 1024, remaining))
+                          if not chunk: break
+                          stream.write(chunk); remaining -= len(chunk)
+                  if remaining:
+                      temp.unlink(missing_ok=True); self.reply_json(400, {'error': 'short body'}); return
+                  temp.replace(final); (out / 'audited109.zip.json').write_text(json.dumps(meta, indent=2))
+                  self.reply_json(200, {'ok': True, 'encrypted_size': final.stat().st_size})
+              def log_message(self, fmt, *args):
+                  print('%s - %s' % (self.address_string(), fmt % args), flush=True)
+
+          ThreadingHTTPServer(('127.0.0.1', 8000), Handler).serve_forever()
+          PY
+          nohup python /tmp/winluma_receiver.py > /tmp/winluma-receiver.log 2>&1 &
+
+      - name: Start temporary Cloudflare tunnel
+        shell: bash
+        run: |
+          set -euxo pipefail
+          curl -L --retry 4 --retry-delay 3 -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cloudflared
+          nohup /tmp/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8000 > /tmp/cloudflared.log 2>&1 &
+          for i in $(seq 1 90); do
+            url=$(grep -Eo 'https://[-a-z0-9]+\.trycloudflare\.com' /tmp/cloudflared.log | head -1 || true)
+            if [ -n "$url" ]; then printf '%s' "$url" > /tmp/winluma-url; break; fi
+            sleep 2
+          done
+          test -s /tmp/winluma-url
+          url=$(cat /tmp/winluma-url)
+          for i in $(seq 1 90); do curl -fsS --max-time 10 "$url/health" && exit 0; sleep 2; done
+          cat /tmp/cloudflared.log; exit 1
+
+      - name: Publish temporary upload page
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          import json, os, time
+          from pathlib import Path
+          payload = {
+              'format': 'winluma.second-audit-upload.v1',
+              'run_id': int(os.environ['GITHUB_RUN_ID']),
+              'url': Path('/tmp/winluma-url').read_text(),
+              'expected_file': 'Winluma_Round10_ALL_109_LANGUAGES_AUDITED_CORRECTED_CHECKPOINT.zip',
+              'expires_after_unix': int(time.time()) + 4500,
+          }
+          Path('winluma-second-audit-bridge.json').write_text(json.dumps(payload, indent=2) + '\n')
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git pull --rebase
+          git add winluma-second-audit-bridge.json
+          git commit -m 'Publish Winluma second-audit upload page'
+          git push
+
+      - name: Wait for encrypted checkpoint
+        shell: bash
+        run: |
+          set -euxo pipefail
+          for i in $(seq 1 900); do
+            [ -s /tmp/winluma-upload/audited109.zip.enc ] && exit 0
+            [ $((i % 30)) -eq 0 ] && echo 'Waiting for audited checkpoint upload'
+            sleep 5
+          done
+          exit 1
+
+      - name: Decrypt and verify checkpoint
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          import base64, hashlib, json
+          from pathlib import Path
+          from cryptography.hazmat.primitives import hashes, serialization
+          from cryptography.hazmat.primitives.asymmetric import padding
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          source = Path('/tmp/winluma-upload')
+          meta = json.loads((source / 'audited109.zip.json').read_text())
+          private_key = serialization.load_pem_private_key(Path('/tmp/winluma-private.pem').read_bytes(), password=None)
+          key = private_key.decrypt(base64.b64decode(meta['encrypted_key']), padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
+          plaintext = AESGCM(key).decrypt(base64.b64decode(meta['iv']), (source / 'audited109.zip.enc').read_bytes(), None)
+          digest = hashlib.sha256(plaintext).hexdigest()
+          if len(plaintext) != int(meta['plain_size']) or digest != meta['sha256']:
+              raise RuntimeError('uploaded checkpoint verification failed')
+          if not 45_000_000 <= len(plaintext) <= 70_000_000:
+              raise RuntimeError('unexpected checkpoint size')
+          Path('/tmp/winluma-input/audited109.zip').write_bytes(plaintext)
+          print(json.dumps({'size': len(plaintext), 'sha256': digest}, indent=2))
+          PY
+          unzip -t /tmp/winluma-input/audited109.zip
+
+      - name: Apply second-audit corrections and validate all translations
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cat > /tmp/apply_second_audit.py <<'PY'
+          import hashlib, json, re, shutil, zipfile
+          from collections import Counter
+          from pathlib import Path
+
+          source_zip = Path('/tmp/winluma-input/audited109.zip')
+          extracted = Path('/tmp/extracted'); extracted.mkdir()
+          with zipfile.ZipFile(source_zip) as zf: zf.extractall(extracted)
+          roots = [p for p in extracted.iterdir() if p.is_dir()]
+          root = roots[0] if len(roots) == 1 and (roots[0] / 'retour').is_dir() else extracted
+
+          override_files = sorted(Path('winluma-second-audit').glob('overrides-*.json'))
+          overrides = {}
+          for path in override_files:
+              part = json.loads(path.read_text(encoding='utf-8'))
+              duplicates = set(overrides).intersection(part)
+              if duplicates: raise RuntimeError(f'duplicate overrides: {sorted(duplicates)[:5]}')
+              overrides.update(part)
+          if len(overrides) < 400: raise RuntimeError(f'override set unexpectedly small: {len(overrides)}')
+
+          ph_re = re.compile(r'\{[A-Za-z_][A-Za-z0-9_]*\}')
+          digit_re = re.compile(r'\d+(?:[.,:/–—-]\d+)*%?')
+          tech_re = re.compile(r'(?<![A-Za-z0-9])(?:Winluma|Luma|Astra|Aftertrace|YYYY-MM-DDThh:mm:ss|[A-Z]{2,}(?:-\d+)?)(?![A-Za-z0-9])')
+          artifact_re = re.compile(r'@ ?info|whatsthis|tooltip|structural navigation|print operation status|undo-type|(?:invalidtextattr|vertical-aligntextattr|textattr)|QFontDatabase|@ ?shell', re.I)
+
+          grouped = {}
+          for compound, target in overrides.items():
+              locale, source_id = compound.split('|', 1)
+              grouped.setdefault(locale, {})[source_id] = target
+
+          changed = 0
+          for locale, rows in grouped.items():
+              path = root / 'retour' / f'{locale}.json'
+              if not path.is_file(): raise RuntimeError(f'missing locale file: {locale}')
+              data = json.loads(path.read_text(encoding='utf-8'))
+              for source_id, target in rows.items():
+                  if source_id not in data['entries']: raise RuntimeError(f'{locale}: missing {source_id}')
+                  old = data['entries'][source_id]['target']
+                  if Counter(ph_re.findall(old)) != Counter(ph_re.findall(target)):
+                      raise RuntimeError(f'{locale} {source_id}: placeholder mismatch')
+                  if digit_re.findall(old) != digit_re.findall(target):
+                      raise RuntimeError(f'{locale} {source_id}: numeric sequence mismatch')
+                  required = Counter(tech_re.findall(old))
+                  actual = Counter(tech_re.findall(target))
+                  missing = {token: count for token, count in required.items() if actual[token] < count}
+                  if missing: raise RuntimeError(f'{locale} {source_id}: missing technical tokens {missing}')
+                  if not target.strip() or artifact_re.search(target):
+                      raise RuntimeError(f'{locale} {source_id}: invalid corrected target')
+                  if old != target:
+                      data['entries'][source_id]['target'] = target
+                      note = data['entries'][source_id].get('translator_note', '').strip()
+                      data['entries'][source_id]['translator_note'] = (note + ' Second full audit: direct source-bound linguistic correction; technical contract preserved.').strip()
+                      changed += 1
+              path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+          company_files = sorted((root / 'retour').glob('*.json'))
+          if len(company_files) != 109: raise RuntimeError(f'expected 109 locale files, found {len(company_files)}')
+          total = 0
+          for path in company_files:
+              data = json.loads(path.read_text(encoding='utf-8'))
+              entries = data.get('entries')
+              if not isinstance(entries, dict) or len(entries) != 4600:
+                  raise RuntimeError(f'{path.name}: expected 4600 entries')
+              for source_id, row in entries.items():
+                  target = row.get('target')
+                  if not isinstance(target, str) or not target.strip(): raise RuntimeError(f'{path.name}: empty target {source_id}')
+                  if artifact_re.search(target): raise RuntimeError(f'{path.name}: internal artifact in {source_id}')
+              total += len(entries)
+          if total != 501400: raise RuntimeError(f'wrong company total: {total}')
+
+          updates = sorted((root / 'bronupdate' / 'retour').glob('*.json'))
+          if len(updates) != 106: raise RuntimeError(f'expected 106 source-update files, found {len(updates)}')
+          for path in updates:
+              data = json.loads(path.read_text(encoding='utf-8'))
+              for source_id, row in data.get('entries', {}).items():
+                  if not isinstance(row.get('target'), str) or not row['target'].strip():
+                      raise RuntimeError(f'{path.name}: empty source-update target')
+
+          final_root = Path('/tmp/final/Winluma_Round10_FINAL_FIXED_109_TRANSLATIONS')
+          final_root.mkdir(parents=True)
+          for name in ['LANGUAGES.json', 'SOURCE_UPDATE_LANGUAGES.json']:
+              shutil.copy2(root / name, final_root / name)
+          shutil.copytree(root / 'retour', final_root / 'retour')
+          shutil.copytree(root / 'bronupdate' / 'retour', final_root / 'bronupdate' / 'retour')
+          (final_root / 'README_FIRST.txt').write_text(
+              'WINLUMA ROUND 10 — FINAL FIXED 109 TRANSLATIONS\n\n'
+              'Contains 109 company/business locale files (501,400 fields) and 106 revised-source locale files.\n'
+              f'Second-audit direct corrections applied: {changed}.\n'
+              'All fields are filled; placeholders, numeric sequences and protected technical tokens are preserved.\n',
+              encoding='utf-8'
+          )
+          manifest = []
+          for path in sorted(p for p in final_root.rglob('*') if p.is_file() and p.name != 'SHA256SUMS.txt'):
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              manifest.append(f'{digest}  {path.relative_to(final_root).as_posix()}')
+          (final_root / 'SHA256SUMS.txt').write_text('\n'.join(manifest) + '\n', encoding='utf-8')
+          report = {'company_locales': 109, 'company_fields': total, 'source_update_locales': 106, 'second_audit_overrides': len(overrides), 'changed_rows': changed, 'status': 'PASS'}
+          Path('/tmp/final-validation.json').write_text(json.dumps(report, indent=2) + '\n')
+          print(json.dumps(report, indent=2))
+          PY
+          python /tmp/apply_second_audit.py
+
+      - name: Upload final fixed translations
+        uses: actions/upload-artifact@v4
+        with:
+          name: Winluma_Round10_FINAL_FIXED_109_TRANSLATIONS
+          path: /tmp/final/Winluma_Round10_FINAL_FIXED_109_TRANSLATIONS
+          compression-level: 9
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Publish completion record
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads(Path('/tmp/final-validation.json').read_text())
+          report.update({'run_id': int(os.environ['GITHUB_RUN_ID']), 'artifact_name': 'Winluma_Round10_FINAL_FIXED_109_TRANSLATIONS'})
+          Path('winluma-second-audit-complete.json').write_text(json.dumps(report, indent=2) + '\n')
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git pull --rebase
+          git add winluma-second-audit-complete.json
+          git commit -m 'Record final Winluma 109-language second-audit artifact'
+          git push
