@@ -1,0 +1,176 @@
+name: Winluma final 109-language second audit v2
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-second-audit-final-v2.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  receive-fix-validate-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare encrypted receiver
+        shell: bash
+        run: |
+          set -euxo pipefail
+          git pull --ff-only
+          python -m pip install 'cryptography>=43,<47'
+          mkdir -p /tmp/winluma-upload /tmp/winluma-input
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /tmp/winluma-private.pem
+          openssl pkey -in /tmp/winluma-private.pem -pubout -out /tmp/winluma-public.pem
+          openssl rand -hex 24 > /tmp/winluma-token
+          nohup python winluma-second-audit/receiver.py > /tmp/winluma-receiver.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health && exit 0; sleep 1; done
+          cat /tmp/winluma-receiver.log
+          exit 1
+
+      - name: Open resilient temporary tunnel
+        shell: bash
+        run: |
+          set -uox pipefail
+          rm -f /tmp/winluma-url
+
+          # Attempt 1: Cloudflare Quick Tunnel over HTTP/2.
+          curl -L --retry 4 --retry-delay 3 -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cloudflared
+          nohup /tmp/cloudflared tunnel --no-autoupdate --protocol http2 --loglevel info --url http://127.0.0.1:8000 > /tmp/cloudflared.log 2>&1 &
+          for i in $(seq 1 60); do
+            url=$(grep -Eo 'https://[-a-z0-9]+\.trycloudflare\.com' /tmp/cloudflared.log | head -1 || true)
+            if [ -n "$url" ]; then printf '%s' "$url" > /tmp/winluma-url; break; fi
+            sleep 1
+          done
+
+          # Attempt 2: Pinggy SSH tunnel.
+          if [ ! -s /tmp/winluma-url ]; then
+            nohup ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -p 443 -R0:127.0.0.1:8000 a.pinggy.io > /tmp/pinggy.log 2>&1 &
+            for i in $(seq 1 60); do
+              url=$(grep -Eo 'https://[-A-Za-z0-9.]+\.pinggy\.link' /tmp/pinggy.log | head -1 || true)
+              if [ -n "$url" ]; then printf '%s' "$url" > /tmp/winluma-url; break; fi
+              sleep 1
+            done
+          fi
+
+          # Attempt 3: localhost.run SSH tunnel.
+          if [ ! -s /tmp/winluma-url ]; then
+            nohup ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R 80:127.0.0.1:8000 nokey@localhost.run > /tmp/localhostrun.log 2>&1 &
+            for i in $(seq 1 60); do
+              url=$(grep -Eo 'https://[-A-Za-z0-9.]+\.(lhr\.life|localhost\.run)' /tmp/localhostrun.log | head -1 || true)
+              if [ -n "$url" ]; then printf '%s' "$url" > /tmp/winluma-url; break; fi
+              sleep 1
+            done
+          fi
+
+          if [ ! -s /tmp/winluma-url ]; then
+            echo 'Cloudflare log:'; cat /tmp/cloudflared.log || true
+            echo 'Pinggy log:'; cat /tmp/pinggy.log || true
+            echo 'localhost.run log:'; cat /tmp/localhostrun.log || true
+            exit 1
+          fi
+
+          url=$(cat /tmp/winluma-url)
+          echo "Tunnel URL: $url"
+          for i in $(seq 1 90); do
+            if curl -fsS --max-time 10 "$url/health" | grep -q '"ok": true'; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+
+      - name: Publish upload page reference
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          import json, os, time
+          from pathlib import Path
+          payload = {
+              'format': 'winluma.second-audit-upload.v2',
+              'run_id': int(os.environ['GITHUB_RUN_ID']),
+              'url': Path('/tmp/winluma-url').read_text(),
+              'expected_file': 'Winluma_Round10_ALL_109_LANGUAGES_AUDITED_CORRECTED_CHECKPOINT.zip',
+              'expires_after_unix': int(time.time()) + 4500,
+          }
+          Path('winluma-second-audit-bridge.json').write_text(json.dumps(payload, indent=2) + '\n')
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git pull --rebase
+          git add winluma-second-audit-bridge.json
+          git commit -m 'Publish Winluma second-audit upload page v2'
+          git push
+
+      - name: Wait for encrypted checkpoint
+        shell: bash
+        run: |
+          set -euxo pipefail
+          for i in $(seq 1 900); do
+            [ -s /tmp/winluma-upload/audited109.zip.enc ] && exit 0
+            [ $((i % 30)) -eq 0 ] && echo 'Waiting for encrypted audited checkpoint'
+            sleep 5
+          done
+          exit 1
+
+      - name: Decrypt and verify checkpoint
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          import base64, hashlib, json
+          from pathlib import Path
+          from cryptography.hazmat.primitives import hashes, serialization
+          from cryptography.hazmat.primitives.asymmetric import padding
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          source = Path('/tmp/winluma-upload')
+          meta = json.loads((source / 'audited109.zip.json').read_text())
+          private_key = serialization.load_pem_private_key(Path('/tmp/winluma-private.pem').read_bytes(), password=None)
+          key = private_key.decrypt(base64.b64decode(meta['encrypted_key']), padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
+          plaintext = AESGCM(key).decrypt(base64.b64decode(meta['iv']), (source / 'audited109.zip.enc').read_bytes(), None)
+          digest = hashlib.sha256(plaintext).hexdigest()
+          if len(plaintext) != int(meta['plain_size']) or digest != meta['sha256']:
+              raise RuntimeError('uploaded checkpoint verification failed')
+          if not 45_000_000 <= len(plaintext) <= 70_000_000:
+              raise RuntimeError('unexpected checkpoint size')
+          Path('/tmp/winluma-input/audited109.zip').write_bytes(plaintext)
+          print(json.dumps({'size': len(plaintext), 'sha256': digest}, indent=2))
+          PY
+          unzip -t /tmp/winluma-input/audited109.zip
+
+      - name: Apply second-audit fixes and validate
+        shell: bash
+        run: |
+          set -euxo pipefail
+          git pull --ff-only
+          python winluma-second-audit/process_final.py
+
+      - name: Upload final fixed 109 translations
+        uses: actions/upload-artifact@v4
+        with:
+          name: Winluma_Round10_FINAL_FIXED_109_TRANSLATIONS
+          path: /tmp/final/Winluma_Round10_FINAL_FIXED_109_TRANSLATIONS
+          compression-level: 9
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Publish completion record
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads(Path('/tmp/final-validation.json').read_text())
+          report.update({'run_id': int(os.environ['GITHUB_RUN_ID']), 'artifact_name': 'Winluma_Round10_FINAL_FIXED_109_TRANSLATIONS'})
+          Path('winluma-second-audit-complete.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git pull --rebase
+          git add winluma-second-audit-complete.json
+          git commit -m 'Record final fixed Winluma 109 translations'
+          git push
