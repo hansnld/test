@@ -1,0 +1,86 @@
+name: WINLUMA SEO v4 Batch 09 model probe
+
+on:
+  push:
+    branches:
+      - winluma-seo-v4-batch09-20261204
+    paths:
+      - '.github/workflows/winluma-seo-v4-batch09-model-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: winluma-seo-v4-batch09-20261204
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Probe candidate models and tokenizer language tags
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install --quiet 'huggingface_hub==0.36.0' 'transformers>=4.47,<5' sentencepiece sacremoses
+          python - <<'PY'
+          from __future__ import annotations
+          import json, traceback
+          from pathlib import Path
+          from huggingface_hub import model_info
+          from transformers import MarianTokenizer
+
+          candidates = {
+            'pnb-Arab-PK': ['Helsinki-NLP/opus-mt-en-pnb','Helsinki-NLP/opus-mt-en-ur','Helsinki-NLP/opus-mt-en-inc','Helsinki-NLP/opus-mt-en-mul'],
+            'zu-ZA': ['Helsinki-NLP/opus-mt-en-zul','Helsinki-NLP/opus-mt-en-zu','Helsinki-NLP/opus-mt-en-mul'],
+            'ps-AF': ['Helsinki-NLP/opus-mt-en-pus','Helsinki-NLP/opus-mt-en-ps','Helsinki-NLP/opus-mt-en-ira','Helsinki-NLP/opus-mt-en-mul'],
+            'arz-EG': ['Helsinki-NLP/opus-mt-en-arz','Helsinki-NLP/opus-mt-en-ar','Helsinki-NLP/opus-mt-en-mul'],
+            'jv-ID': ['Helsinki-NLP/opus-mt-en-jav','Helsinki-NLP/opus-mt-en-jv','Helsinki-NLP/opus-mt-en-map','Helsinki-NLP/opus-mt-en-mul'],
+            'apc-Arab': ['Helsinki-NLP/opus-mt-en-apc','Helsinki-NLP/opus-mt-en-ar','Helsinki-NLP/opus-mt-en-mul'],
+            'bho-IN': ['Helsinki-NLP/opus-mt-en-bho','Helsinki-NLP/opus-mt-en-inc','Helsinki-NLP/opus-mt-en-mul'],
+            'ary-MA': ['Helsinki-NLP/opus-mt-en-ary','Helsinki-NLP/opus-mt-en-ar','Helsinki-NLP/opus-mt-en-mul'],
+            'arq-DZ': ['Helsinki-NLP/opus-mt-en-arq','Helsinki-NLP/opus-mt-en-ar','Helsinki-NLP/opus-mt-en-mul'],
+            'su-ID': ['Helsinki-NLP/opus-mt-en-sun','Helsinki-NLP/opus-mt-en-su','Helsinki-NLP/opus-mt-en-map','Helsinki-NLP/opus-mt-en-mul'],
+          }
+          accepted_licenses = {'apache-2.0','cc-by-4.0','mit','bsd-2-clause','bsd-3-clause'}
+          report = {'format':'winluma.seo-v4.batch09.model-probe.v1','locales':{},'accepted_licenses':sorted(accepted_licenses)}
+          for locale, repos in candidates.items():
+            entry={'candidates':[],'selected':None}
+            for repo in repos:
+              row={'repo':repo,'available':False,'license':None,'supported_language_codes':None,'error':None}
+              try:
+                info=model_info(repo)
+                card=info.card_data.to_dict() if getattr(info,'card_data',None) else {}
+                lic=(card.get('license') or '').lower()
+                if isinstance(lic,list): lic=','.join(lic)
+                row['available']=True; row['license']=lic or None
+                tok=MarianTokenizer.from_pretrained(repo)
+                row['supported_language_codes']=list(tok.supported_language_codes or [])
+                row['commercial_license_accepted']=lic in accepted_licenses
+                if entry['selected'] is None and row['commercial_license_accepted']:
+                  entry['selected']={'repo':repo,'license':lic,'supported_language_codes':row['supported_language_codes']}
+              except Exception as exc:
+                row['error']=f'{type(exc).__name__}: {exc}'
+              entry['candidates'].append(row)
+            report['locales'][locale]=entry
+          Path('winluma_seo_v4_batch09_20261204').mkdir(exist_ok=True)
+          Path('winluma_seo_v4_batch09_20261204/model_probe.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          if any(v['selected'] is None for v in report['locales'].values()):
+            raise SystemExit('At least one locale has no commercially accepted available candidate')
+          PY
+      - name: Commit probe result
+        shell: bash
+        run: |
+          set -euxo pipefail
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add winluma_seo_v4_batch09_20261204/model_probe.json
+          git commit -m 'Record Batch 09 model probe' || exit 0
+          git push origin HEAD:winluma-seo-v4-batch09-20261204
