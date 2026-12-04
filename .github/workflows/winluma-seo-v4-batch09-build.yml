@@ -1,0 +1,241 @@
+name: WINLUMA SEO v4 Batch 09 build
+
+on:
+  push:
+    branches:
+      - winluma-seo-v4-batch09-20261204
+    paths:
+      - '.github/workflows/winluma-seo-v4-batch09-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: winluma-seo-v4-batch09
+  cancel-in-progress: false
+
+jobs:
+  prepare-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download and verify Apache-2.0 multilingual model
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install --quiet 'huggingface_hub==0.36.0' 'transformers>=4.47,<5' sentencepiece sacremoses
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from huggingface_hub import model_info, snapshot_download
+          from transformers import MarianTokenizer
+
+          repo = 'Helsinki-NLP/opus-mt-en-mul'
+          info = model_info(repo)
+          card = info.card_data.to_dict() if info.card_data else {}
+          license_name = str(card.get('license') or '').lower()
+          if license_name != 'apache-2.0':
+              raise SystemExit(f'Unexpected model license: {license_name}')
+          names = {item.rfilename for item in info.siblings}
+          weight = 'model.safetensors' if 'model.safetensors' in names else 'pytorch_model.bin'
+          patterns = [
+              'config.json', 'generation_config.json', 'metadata.json', weight,
+              'source.spm', 'target.spm', 'tokenizer_config.json',
+              'special_tokens_map.json', 'vocab.json', 'README.md',
+          ]
+          snapshot_download(repo_id=repo, local_dir='model', allow_patterns=patterns)
+          tokenizer = MarianTokenizer.from_pretrained('model', local_files_only=True)
+          supported = sorted(tokenizer.supported_language_codes or [])
+          required = ['>>urd<<','>>zul<<','>>pus<<','>>arz<<','>>jav<<','>>ara<<','>>hin<<','>>arq<<','>>sun<<']
+          missing = [tag for tag in required if tag not in supported]
+          if missing:
+              raise SystemExit(f'Missing target tags: {missing}')
+          metadata = {
+              'repo': repo,
+              'license': license_name,
+              'weight': weight,
+              'revision_sha': info.sha,
+              'required_tags': required,
+              'required_tags_verified': True,
+          }
+          Path('model/UPSTREAM_MODEL.json').write_text(json.dumps(metadata, indent=2) + '\n', encoding='utf-8')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: batch09-en-mul-model
+          path: model
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  translate:
+    needs: prepare-model
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include:
+          - locale: pnb-Arab-PK
+            model_tag: urd
+            method: Urdu proxy for Shahmukhi Punjabi; mandatory native Punjabi review
+          - locale: zu-ZA
+            model_tag: zul
+            method: Direct Zulu model tag
+          - locale: ps-AF
+            model_tag: pus
+            method: Direct Pashto model tag
+          - locale: arz-EG
+            model_tag: arz
+            method: Direct Egyptian Arabic model tag
+          - locale: jv-ID
+            model_tag: jav
+            method: Direct Javanese model tag
+          - locale: apc-Arab
+            model_tag: ara
+            method: Modern Standard Arabic proxy for Levantine Arabic; mandatory native dialect review
+          - locale: bho-IN
+            model_tag: hin
+            method: Hindi proxy for Bhojpuri; mandatory native Bhojpuri review
+          - locale: ary-MA
+            model_tag: ara
+            method: Modern Standard Arabic proxy for Moroccan Darija; mandatory native dialect review
+          - locale: arq-DZ
+            model_tag: arq
+            method: Direct Algerian Arabic model tag
+          - locale: su-ID
+            model_tag: sun
+            method: Direct Sundanese model tag
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: winluma-seo-v4-batch09-20261204
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install runtime
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu 'torch>=2.3,<3'
+          python -m pip install --quiet 'transformers>=4.47,<5' sentencepiece sacremoses
+      - uses: actions/download-artifact@v4
+        with:
+          name: batch09-en-mul-model
+          path: model
+      - name: Verify exact v4 source payload
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, 'winluma_seo_v4_batch09_20261204')
+          import batch09_runner
+          data = batch09_runner.compact_payload()
+          assert len(data['fields']) == 1527
+          assert data['source_bundle_sha256'] == 'dd7735a2ae0a6bacab8c29731b7c099c3dd5354c2ebb7e140a1d9a1ac73343e5'
+          print(data['compact_payload_sha256'], len(data['fields']))
+          PY
+      - name: Translate and validate locale
+        env:
+          WINLUMA_MODEL_TAG: ${{ matrix.model_tag }}
+          WINLUMA_TRANSLATION_METHOD: ${{ matrix.method }}
+          TOKENIZERS_PARALLELISM: 'false'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python winluma_seo_v4_batch09_20261204/batch09_runner.py \
+            --locale '${{ matrix.locale }}' \
+            --output-root locale_artifacts \
+            --model-dir model
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          locale = os.environ['LOCALE']
+          path = Path('locale_artifacts') / locale / 'translation.json'
+          data = json.loads(path.read_text(encoding='utf-8'))
+          data['translation_method_note'] = os.environ['METHOD']
+          path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          PY
+        env:
+          WINLUMA_MODEL_TAG: ${{ matrix.model_tag }}
+          WINLUMA_TRANSLATION_METHOD: ${{ matrix.method }}
+          TOKENIZERS_PARALLELISM: 'false'
+          LOCALE: ${{ matrix.locale }}
+          METHOD: ${{ matrix.method }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: batch09-locale-${{ matrix.locale }}
+          path: locale_artifacts
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  aggregate:
+    needs: translate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: winluma-seo-v4-batch09-20261204
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: batch09-locale-*
+          path: locale_artifacts
+          merge-multiple: true
+      - name: Build and verify combined package
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python winluma_seo_v4_batch09_20261204/batch09_runner.py \
+            --aggregate \
+            --input-root locale_artifacts \
+            --output-root final
+          python - <<'PY'
+          import hashlib, json, zipfile
+          from pathlib import Path
+          final = Path('final/WINLUMA_SEO_v4_TRANSLATIONS_BATCH09_LANGUAGES_81_TO_90.zip')
+          report = json.loads(Path('final/WINLUMA_SEO_v4_TRANSLATIONS_BATCH09_INDEPENDENT_VERIFICATION.json').read_text())
+          assert report['result'] == 'PASS'
+          assert report['languages'] == 10
+          assert report['total_fields'] == 15270
+          assert hashlib.sha256(final.read_bytes()).hexdigest() == report['sha256']
+          with zipfile.ZipFile(final) as archive:
+              assert archive.testzip() is None
+              names = archive.namelist()
+              assert len(names) == len(set(names))
+              for name in names:
+                  if name.endswith('.json'):
+                      json.loads(archive.read(name))
+          print(json.dumps(report, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WINLUMA_SEO_v4_BATCH09_FINAL
+          path: final
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Publish durable final package on branch
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p winluma_seo_v4_batch09_20261204/final
+          cp -a final/. winluma_seo_v4_batch09_20261204/final/
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git pull --rebase origin winluma-seo-v4-batch09-20261204
+          git add winluma_seo_v4_batch09_20261204/final
+          git commit -m 'Publish verified WINLUMA SEO v4 Batch 09 package' || exit 0
+          git push origin HEAD:winluma-seo-v4-batch09-20261204
