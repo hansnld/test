@@ -6,6 +6,7 @@ on:
       - winluma-seo-v4-batch09-20261204
     paths:
       - '.github/workflows/winluma-seo-v4-batch09-build.yml'
+      - 'winluma_seo_v4_batch09_20261204/**'
   workflow_dispatch:
 
 permissions:
