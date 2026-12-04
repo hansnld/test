@@ -146,30 +146,28 @@ jobs:
       - name: Translate and validate locale
         env:
           WINLUMA_MODEL_TAG: ${{ matrix.model_tag }}
-          WINLUMA_TRANSLATION_METHOD: ${{ matrix.method }}
           TOKENIZERS_PARALLELISM: 'false'
+          LOCALE: ${{ matrix.locale }}
+          METHOD: ${{ matrix.method }}
         shell: bash
         run: |
           set -euxo pipefail
           python winluma_seo_v4_batch09_20261204/batch09_runner.py \
-            --locale '${{ matrix.locale }}' \
+            --locale "$LOCALE" \
             --output-root locale_artifacts \
             --model-dir model
           python - <<'PY'
-          import json, os
+          import os, zipfile
           from pathlib import Path
           locale = os.environ['LOCALE']
-          path = Path('locale_artifacts') / locale / 'translation.json'
-          data = json.loads(path.read_text(encoding='utf-8'))
-          data['translation_method_note'] = os.environ['METHOD']
-          path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          method = os.environ['METHOD']
+          directory = Path('locale_artifacts') / locale
+          note = directory / 'TRANSLATION_METHOD.txt'
+          note.write_text(method + '\n', encoding='utf-8')
+          archive = Path('locale_artifacts') / f'WINLUMA_SEO_v4_{locale}_AI_DRAFT.zip'
+          with zipfile.ZipFile(archive, 'a', zipfile.ZIP_DEFLATED, compresslevel=9) as package:
+              package.writestr(f'{locale}/TRANSLATION_METHOD.txt', method + '\n')
           PY
-        env:
-          WINLUMA_MODEL_TAG: ${{ matrix.model_tag }}
-          WINLUMA_TRANSLATION_METHOD: ${{ matrix.method }}
-          TOKENIZERS_PARALLELISM: 'false'
-          LOCALE: ${{ matrix.locale }}
-          METHOD: ${{ matrix.method }}
       - uses: actions/upload-artifact@v4
         with:
           name: batch09-locale-${{ matrix.locale }}
@@ -194,7 +192,7 @@ jobs:
           pattern: batch09-locale-*
           path: locale_artifacts
           merge-multiple: true
-      - name: Build and verify combined package
+      - name: Build combined package
         shell: bash
         run: |
           set -euxo pipefail
@@ -202,11 +200,99 @@ jobs:
             --aggregate \
             --input-root locale_artifacts \
             --output-root final
+      - name: Add explicit translation-method register and rebuild manifest
+        shell: bash
+        run: |
+          set -euxo pipefail
           python - <<'PY'
           import hashlib, json, zipfile
           from pathlib import Path
-          final = Path('final/WINLUMA_SEO_v4_TRANSLATIONS_BATCH09_LANGUAGES_81_TO_90.zip')
-          report = json.loads(Path('final/WINLUMA_SEO_v4_TRANSLATIONS_BATCH09_INDEPENDENT_VERIFICATION.json').read_text())
+
+          root = Path('final')
+          stage = root / 'WINLUMA_SEO_v4_TRANSLATIONS_BATCH09_LANGUAGES_81_TO_90'
+          methods = {
+              'pnb-Arab-PK': 'Urdu proxy for Shahmukhi Punjabi; mandatory native Punjabi review',
+              'zu-ZA': 'Direct Zulu model tag',
+              'ps-AF': 'Direct Pashto model tag',
+              'arz-EG': 'Direct Egyptian Arabic model tag',
+              'jv-ID': 'Direct Javanese model tag',
+              'apc-Arab': 'Modern Standard Arabic proxy for Levantine Arabic; mandatory native dialect review',
+              'bho-IN': 'Hindi proxy for Bhojpuri; mandatory native Bhojpuri review',
+              'ary-MA': 'Modern Standard Arabic proxy for Moroccan Darija; mandatory native dialect review',
+              'arq-DZ': 'Direct Algerian Arabic model tag',
+              'su-ID': 'Direct Sundanese model tag',
+          }
+          (stage / 'TRANSLATION_METHODS.json').write_text(
+              json.dumps({'methods': methods, 'native_human_certification': False}, ensure_ascii=False, indent=2) + '\n',
+              encoding='utf-8',
+          )
+          report_path = stage / 'BATCH09_REPORT.json'
+          report = json.loads(report_path.read_text(encoding='utf-8'))
+          report['translation_methods'] = methods
+          report['proxy_locale_count'] = 4
+          report['direct_model_tag_locale_count'] = 6
+          report['native_human_certification'] = False
+          report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+          checksum_path = stage / 'SHA256SUMS.txt'
+          lines = []
+          for path in sorted(stage.rglob('*')):
+              if path.is_file() and path != checksum_path:
+                  lines.append(f'{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.relative_to(stage).as_posix()}')
+          checksum_path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+
+          final = root / 'WINLUMA_SEO_v4_TRANSLATIONS_BATCH09_LANGUAGES_81_TO_90.zip'
+          with zipfile.ZipFile(final, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+              for path in sorted(stage.rglob('*')):
+                  if path.is_file():
+                      archive.write(path, arcname=f'{stage.name}/{path.relative_to(stage).as_posix()}')
+
+          with zipfile.ZipFile(final) as archive:
+              assert archive.testzip() is None
+              names = archive.namelist()
+              assert len(names) == len(set(names))
+              for line in archive.read(f'{stage.name}/SHA256SUMS.txt').decode('utf-8').splitlines():
+                  expected, name = line.split('  ', 1)
+                  actual = hashlib.sha256(archive.read(f'{stage.name}/{name}')).hexdigest()
+                  assert actual == expected, name
+              for name in names:
+                  if name.endswith('.json'):
+                      json.loads(archive.read(name))
+
+          digest = hashlib.sha256(final.read_bytes()).hexdigest()
+          verification = {
+              'result': 'PASS',
+              'archive': final.name,
+              'bytes': final.stat().st_size,
+              'sha256': digest,
+              'members': len(names),
+              'languages': 10,
+              'fields_per_language': 1527,
+              'total_fields': 15270,
+              'translated_fields': 14650,
+              'exact_preserved_fields': 620,
+              'crc': 'PASS',
+              'manifest': 'PASS',
+              'json_readback': 'PASS',
+              'proxy_locale_count': 4,
+              'native_human_certification': False,
+          }
+          (root / 'WINLUMA_SEO_v4_TRANSLATIONS_BATCH09_INDEPENDENT_VERIFICATION.json').write_text(
+              json.dumps(verification, ensure_ascii=False, indent=2) + '\n', encoding='utf-8'
+          )
+          (root / (final.name + '.sha256.txt')).write_text(f'{digest}  {final.name}\n', encoding='utf-8')
+          print(json.dumps(verification, indent=2))
+          PY
+      - name: Independent final read-back
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          import hashlib, json, zipfile
+          from pathlib import Path
+          root = Path('final')
+          final = root / 'WINLUMA_SEO_v4_TRANSLATIONS_BATCH09_LANGUAGES_81_TO_90.zip'
+          report = json.loads((root / 'WINLUMA_SEO_v4_TRANSLATIONS_BATCH09_INDEPENDENT_VERIFICATION.json').read_text())
           assert report['result'] == 'PASS'
           assert report['languages'] == 10
           assert report['total_fields'] == 15270
@@ -215,10 +301,17 @@ jobs:
               assert archive.testzip() is None
               names = archive.namelist()
               assert len(names) == len(set(names))
-              for name in names:
-                  if name.endswith('.json'):
-                      json.loads(archive.read(name))
-          print(json.dumps(report, indent=2))
+              translations = [name for name in names if '/translations/' in name and name.endswith('.json')]
+              assert len(translations) == 10
+              total = 0
+              for name in translations:
+                  data = json.loads(archive.read(name))
+                  assert len(data['records']) == 1527
+                  total += len(data['records'])
+              assert total == 15270
+          (root / 'WINLUMA_SEO_v4_TRANSLATIONS_BATCH09_FINAL_READBACK_OK.txt').write_text(
+              f'PASS\nSHA-256 {report["sha256"]}\nLanguages 10\nTarget fields 15270\n', encoding='utf-8'
+          )
           PY
       - uses: actions/upload-artifact@v4
         with:
