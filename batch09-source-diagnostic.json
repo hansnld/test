@@ -1,0 +1,10 @@
+{
+  "format": "winluma.seo-v4.batch09.source-diagnostic.v1",
+  "result": "FAIL",
+  "expected_fields": 1527,
+  "expected_compact_sha256": "6d9956c1817f1e9f290d0d316928699f41392a046bc909be92bb6d35268edb95",
+  "expected_source_bundle_sha256": "dd7735a2ae0a6bacab8c29731b7c099c3dd5354c2ebb7e140a1d9a1ac73343e5",
+  "error_type": "RuntimeError",
+  "error": "Canonical source part length mismatch for source.part01.b64: expected 18684, found 20291",
+  "traceback": "Traceback (most recent call last):\n  File \"<stdin>\", line 14, in <module>\n  File \"/home/runner/work/test/test/winluma_seo_v4_batch09_20261204/batch09_runner.py\", line 39, in compact_payload\n    raise RuntimeError(\nRuntimeError: Canonical source part length mismatch for source.part01.b64: expected 18684, found 20291\n"
+}
