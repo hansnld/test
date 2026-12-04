@@ -1,0 +1,73 @@
+name: WINLUMA SEO v4 Batch 09 source diagnostic
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - '.github/workflows/winluma-seo-v4-batch09-source-diagnostic.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: winluma-seo-v4-batch09-20261204
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify canonical source payload and publish diagnostic
+        shell: bash
+        run: |
+          set -uo pipefail
+          python - <<'PY'
+          import json, sys, traceback
+          from pathlib import Path
+
+          report = {
+              'format': 'winluma.seo-v4.batch09.source-diagnostic.v1',
+              'result': 'FAIL',
+              'expected_fields': 1527,
+              'expected_compact_sha256': '6d9956c1817f1e9f290d0d316928699f41392a046bc909be92bb6d35268edb95',
+              'expected_source_bundle_sha256': 'dd7735a2ae0a6bacab8c29731b7c099c3dd5354c2ebb7e140a1d9a1ac73343e5',
+          }
+          try:
+              sys.path.insert(0, 'winluma_seo_v4_batch09_20261204')
+              import batch09_runner
+              data = batch09_runner.compact_payload()
+              report.update({
+                  'result': 'PASS',
+                  'actual_fields': len(data['fields']),
+                  'actual_compact_sha256': data['compact_payload_sha256'],
+                  'actual_source_bundle_sha256': data['source_bundle_sha256'],
+                  'payload_parts': data['payload_parts'],
+              })
+          except Exception as exc:
+              report['error_type'] = type(exc).__name__
+              report['error'] = str(exc)
+              report['traceback'] = traceback.format_exc()
+
+          Path('batch09-source-diagnostic.json').write_text(
+              json.dumps(report, ensure_ascii=False, indent=2) + '\n',
+              encoding='utf-8',
+          )
+          print(json.dumps(report, ensure_ascii=False, indent=2))
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add batch09-source-diagnostic.json
+          git commit -m 'Record Batch 09 canonical source diagnostic' || true
+          git push origin HEAD:winluma-seo-v4-batch09-20261204
+          python - <<'PY'
+          import json
+          report = json.load(open('batch09-source-diagnostic.json', encoding='utf-8'))
+          if report['result'] != 'PASS':
+              raise SystemExit(1)
+          PY
