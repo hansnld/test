@@ -1,0 +1,58 @@
+name: WINLUMA SEO v4 Batch 09 repair source
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - '.github/workflows/winluma-seo-v4-batch09-repair-source.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: winluma-seo-v4-batch09-20261204
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Trim oversize part and verify complete canonical source
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('winluma_seo_v4_batch09_20261204/source.part01.b64')
+          text = path.read_text(encoding='utf-8').strip()
+          if len(text) < 18684:
+              raise SystemExit(f'part01 too short: {len(text)}')
+          path.write_text(text[:18684], encoding='utf-8')
+          PY
+          python - <<'PY'
+          import json, sys
+          sys.path.insert(0, 'winluma_seo_v4_batch09_20261204')
+          import batch09_runner
+          data = batch09_runner.compact_payload()
+          assert len(data['fields']) == 1527
+          assert data['compact_payload_sha256'] == '6d9956c1817f1e9f290d0d316928699f41392a046bc909be92bb6d35268edb95'
+          assert data['source_bundle_sha256'] == 'dd7735a2ae0a6bacab8c29731b7c099c3dd5354c2ebb7e140a1d9a1ac73343e5'
+          print(json.dumps({
+              'result': 'PASS',
+              'fields': len(data['fields']),
+              'compact_sha256': data['compact_payload_sha256'],
+              'source_bundle_sha256': data['source_bundle_sha256'],
+              'payload_parts': data['payload_parts'],
+          }, indent=2))
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add winluma_seo_v4_batch09_20261204/source.part01.b64
+          git commit -m 'Repair canonical Batch 09 source part 01'
+          git push origin HEAD:winluma-seo-v4-batch09-20261204
