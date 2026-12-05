@@ -46,7 +46,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: pip
       - name: Download verified OPUS model
         uses: actions/download-artifact@v4
         with:
@@ -88,7 +87,7 @@ jobs:
       - name: Upload completed group
         uses: actions/upload-artifact@v4
         with:
-          name: promo17-marian-v2-${{ matrix.group }}
+          name: promo17-marian-v3-${{ matrix.group }}
           path: output
           compression-level: 6
           retention-days: 14
