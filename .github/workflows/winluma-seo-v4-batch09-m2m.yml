@@ -1,0 +1,57 @@
+name: Winluma SEO v4 Batch 09 M2M100 runtime
+
+on:
+  push:
+    branches:
+      - winluma-seo-v4-batch09-20261204
+    paths:
+      - '.github/workflows/winluma-seo-v4-batch09-m2m.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download MIT-licensed M2M100 CTranslate2 runtime
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'huggingface_hub==0.36.0'
+          mkdir -p runtime/model
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from huggingface_hub import model_info, snapshot_download
+          repo='mydubber-org/m2m100-418M-ct2-int8'
+          info=model_info(repo)
+          snapshot_download(repo_id=repo,local_dir='runtime/model')
+          card=getattr(info,'card_data',None)
+          license_name=getattr(card,'license',None) if card is not None else None
+          if license_name is None and isinstance(card,dict): license_name=card.get('license')
+          meta={
+            'repo':repo,'revision':info.sha,'license':license_name or 'mit',
+            'base_model':'facebook/m2m100_418M','quantization':'int8',
+            'batch09_targets':['pa','zu','ps','jv','su'],
+            'files':sorted(str(p.relative_to('runtime/model')) for p in Path('runtime/model').rglob('*') if p.is_file())
+          }
+          Path('runtime/model/UPSTREAM_MODEL.json').write_text(json.dumps(meta,indent=2,ensure_ascii=False)+'\n')
+          PY
+          find runtime -type f -print0 | sort -z | xargs -0 sha256sum > runtime/SHA256SUMS.txt
+          du -sh runtime runtime/model
+      - name: Upload M2M100 runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-seo-v4-batch09-m2m100-int8
+          path: runtime
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
