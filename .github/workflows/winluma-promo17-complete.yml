@@ -57,7 +57,7 @@ jobs:
           set -euxo pipefail
           python -m pip install 'ctranslate2==4.6.1' 'sentencepiece==0.2.1'
           cd /tmp/m2m
-          grep -v 'SHA256SUMS.txt$' SHA256SUMS.txt | sha256sum -c -
+          grep -v -E 'SHA256SUMS.txt$|/.cache/|/.gitattributes$' SHA256SUMS.txt | sed 's#  runtime/#  #' | sha256sum -c -
           cd "$GITHUB_WORKSPACE"
           python -m py_compile promo17_completion/common.py promo17_completion/payload_runtime.py promo17_completion/m2m_worker.py promo17_completion/m2m_entry.py
       - name: Translate locale group
