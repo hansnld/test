@@ -1,0 +1,80 @@
+name: Winluma SEO v4 Batch 09 MADLAD split transfer
+
+on:
+  push:
+    branches:
+      - winluma-seo-v4-batch09-20261204
+    paths:
+      - '.github/workflows/winluma-seo-v4-batch09-madlad-split.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Download verified MADLAD runtime artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: winluma-seo-v4-batch09-madlad-int8
+          path: runtime
+          github-token: ${{ github.token }}
+          repository: hansnld/test
+          run-id: 47468186438
+      - name: Create deterministic transfer archive and chunks
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p chunks manifest
+          find runtime -type f -print0 | sort -z | xargs -0 sha256sum > manifest/RUNTIME_FILE_SHA256SUMS.txt
+          tar --sort=name --mtime='UTC 2026-12-05' --owner=0 --group=0 --numeric-owner -cf manifest/winluma-seo-v4-batch09-madlad-runtime.tar -C runtime .
+          sha256sum manifest/winluma-seo-v4-batch09-madlad-runtime.tar > manifest/TAR_SHA256SUM.txt
+          split -b 350M -d -a 2 manifest/winluma-seo-v4-batch09-madlad-runtime.tar chunks/madlad.part
+          sha256sum chunks/madlad.part* > manifest/CHUNK_SHA256SUMS.txt
+          stat -c '%n %s' chunks/madlad.part* > manifest/CHUNK_SIZES.txt
+          cp manifest/CHUNK_SHA256SUMS.txt chunks/
+          cp manifest/CHUNK_SIZES.txt chunks/
+          rm manifest/winluma-seo-v4-batch09-madlad-runtime.tar
+          ls -lh chunks manifest
+      - name: Upload transfer manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: madlad-transfer-manifest
+          path: manifest
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - name: Upload part 00
+        uses: actions/upload-artifact@v4
+        with: {name: madlad-part-00, path: chunks/madlad.part00, compression-level: 0, retention-days: 1, if-no-files-found: error}
+      - name: Upload part 01
+        uses: actions/upload-artifact@v4
+        with: {name: madlad-part-01, path: chunks/madlad.part01, compression-level: 0, retention-days: 1, if-no-files-found: error}
+      - name: Upload part 02
+        uses: actions/upload-artifact@v4
+        with: {name: madlad-part-02, path: chunks/madlad.part02, compression-level: 0, retention-days: 1, if-no-files-found: error}
+      - name: Upload part 03
+        uses: actions/upload-artifact@v4
+        with: {name: madlad-part-03, path: chunks/madlad.part03, compression-level: 0, retention-days: 1, if-no-files-found: error}
+      - name: Upload part 04
+        uses: actions/upload-artifact@v4
+        with: {name: madlad-part-04, path: chunks/madlad.part04, compression-level: 0, retention-days: 1, if-no-files-found: error}
+      - name: Upload part 05
+        uses: actions/upload-artifact@v4
+        with: {name: madlad-part-05, path: chunks/madlad.part05, compression-level: 0, retention-days: 1, if-no-files-found: error}
+      - name: Upload part 06
+        uses: actions/upload-artifact@v4
+        with: {name: madlad-part-06, path: chunks/madlad.part06, compression-level: 0, retention-days: 1, if-no-files-found: error}
+      - name: Upload part 07
+        uses: actions/upload-artifact@v4
+        with: {name: madlad-part-07, path: chunks/madlad.part07, compression-level: 0, retention-days: 1, if-no-files-found: error}
+      - name: Upload part 08
+        uses: actions/upload-artifact@v4
+        with: {name: madlad-part-08, path: chunks/madlad.part08, compression-level: 0, retention-days: 1, if-no-files-found: ignore}
+      - name: Upload part 09
+        uses: actions/upload-artifact@v4
+        with: {name: madlad-part-09, path: chunks/madlad.part09, compression-level: 0, retention-days: 1, if-no-files-found: ignore}
