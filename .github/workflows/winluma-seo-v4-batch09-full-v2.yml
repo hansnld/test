@@ -16,7 +16,7 @@ jobs:
   translate:
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 4
       matrix:
         locale:
           - pnb-Arab-PK
@@ -45,8 +45,9 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
+          cd /tmp
+          sha256sum -c qwen-runtime/SHA256SUMS.txt
           cd /tmp/qwen-runtime
-          sha256sum -c SHA256SUMS.txt
           chmod +x bin/llama-server
           nohup bin/llama-server \
             -m model/Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf \
@@ -79,7 +80,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: batch09-v3-locale-${{ matrix.locale }}
+          name: batch09-v4-locale-${{ matrix.locale }}
           path: batch09-output
           compression-level: 6
           retention-days: 14
@@ -94,7 +95,7 @@ jobs:
       - name: Download all ten definitive locale packages
         uses: actions/download-artifact@v4
         with:
-          pattern: batch09-v3-locale-*
+          pattern: batch09-v4-locale-*
           path: locale-artifacts
           merge-multiple: true
       - name: Run aggregation, validators, cross-language anomaly audit and read-back
