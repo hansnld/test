@@ -1,0 +1,49 @@
+name: Winluma SEO v4 Batch 09 code gate
+
+on:
+  push:
+    branches:
+      - winluma-seo-v4-batch09-20261204
+    paths:
+      - '.github/workflows/winluma-seo-v4-batch09-codecheck.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Batch 09 Python files
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m py_compile \
+            winluma_seo_v4_batch09_20261204/batch09_translate.py \
+            winluma_seo_v4_batch09_20261204/batch09_runner.py \
+            winluma_seo_v4_batch09_20261204/qwen_batch09_worker.py \
+            winluma_seo_v4_batch09_20261204/qwen_batch09_runtime_patch.py \
+            winluma_seo_v4_batch09_20261204/qwen_batch09_worker_entry.py \
+            winluma_seo_v4_batch09_20261204/qwen_batch09_aggregate.py \
+            winluma_seo_v4_batch09_20261204/qwen_batch09_aggregate_entry.py
+      - name: Verify canonical source reconstruction and contracts
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd winluma_seo_v4_batch09_20261204
+          python - <<'PY'
+          import json
+          from batch09_runner import compact_payload
+          from qwen_batch09_worker import LOCALES
+          from qwen_batch09_runtime_patch import worker
+          data=compact_payload()
+          fields=data['fields']
+          assert len(fields)==1527
+          assert sum(f['kind'] in {'public_text','shared_ui'} for f in fields)==1465
+          assert sum(f['kind'] in {'internal_page_target','link_target'} for f in fields)==62
+          assert len(LOCALES)==10
+          assert data['source_bundle_sha256']=='dd7735a2ae0a6bacab8c29731b7c099c3dd5354c2ebb7e140a1d9a1ac73343e5'
+          print(json.dumps({'result':'PASS','fields':len(fields),'translated':1465,'exact':62,'locales':list(LOCALES)},indent=2))
+          PY
