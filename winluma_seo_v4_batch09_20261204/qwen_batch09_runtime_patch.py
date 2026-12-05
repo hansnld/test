@@ -34,5 +34,15 @@ def exact_case_technical_errors(source: str, target: str) -> list[str]:
 
 worker.technical_errors = exact_case_technical_errors
 
+_original_system_prompt = worker.QwenClient.system_prompt
+
+def strengthened_system_prompt(self, mode: str) -> str:
+    return _original_system_prompt(self, mode) + (
+        " Preserve every quantity expressed in words as well as every protected digit: for example fourteen, five, seven days, twenty friendships, fifty points, or one hundred percent must never become a different quantity."
+        " Preserve every sentence and logical relationship in the source field; do not merge away exceptions, timing rules, examples, or caveats."
+    )
+
+worker.QwenClient.system_prompt = strengthened_system_prompt
+
 def run_worker() -> None:
     worker.main()
