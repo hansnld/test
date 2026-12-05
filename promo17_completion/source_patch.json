@@ -1,0 +1,34 @@
+{
+  "current_source_bundle_sha256": "921dbcd9e9dc498c4a8b6261fa88246bfe6c41e0b024655c07e4708a83f865fd",
+  "current_source_manifest_sha256": "87c30682254162cd8fd9bf7627b282931194ed6857f4941db6828635d332a380",
+  "current_source_revision": "v4-repair04.1",
+  "current_source_package_sha256": "17fc3e5dee4109515ddf1421da62bf8fb57f04a5c297e873aed9eef9d64076fe",
+  "current_field_contract_sha256": "c90e867ded77055a586847f204d05a6940a0ca2fadc446b0cd6bbb2c1b604997",
+  "patches": [
+    {
+      "field_id": "v4.P01.section.01.paragraphs.02",
+      "new_kind": "public_text",
+      "new_source": "Follow categories, compare products and learn about the companies behind them. A useful feature or an unfamiliar product can give you a new idea for your own life—and a starting point for the creative entry you will put forward. Explore the products that interest you, prepare your words and confirm the prizes you want to enter for the round."
+    },
+    {
+      "field_id": "v4.E02.section.04.paragraphs.01",
+      "new_kind": "public_text",
+      "new_source": "A product can remain discoverable after a campaign while the product and associated sponsor stay active. Visitors can compare products and use the approved product link to learn more or shop. An applicable offer can support a further step under its own terms."
+    },
+    {
+      "field_id": "v4.E02.section.08.paragraphs.01",
+      "new_kind": "public_text",
+      "new_source": "Use the actual product interest and campaign activity to decide what to do next. Views, entries, result checks and onward visits describe different parts of the journey. Assess sales through an appropriate sales source and fulfilment through what was actually delivered."
+    },
+    {
+      "field_id": "v4.P07.section.03.paragraphs.02",
+      "new_kind": "public_text",
+      "new_source": "Achievements give participants further goals to work towards and can increase the number of prizes they may choose. For a business, the useful connection is ongoing discovery: someone returning to develop their own participation has another opportunity to notice a product, compare it with another choice or revisit a slogan draft."
+    },
+    {
+      "field_id": "v4.P07.section.03.paragraphs.03",
+      "new_kind": "public_text",
+      "new_source": "An active product page can also remain discoverable after its campaign. Visitors can compare products and use the approved link to learn more or shop. An applicable offer can provide a further next step. Agree the campaign, catalogue and offer arrangements around the experience you want to create."
+    }
+  ]
+}
