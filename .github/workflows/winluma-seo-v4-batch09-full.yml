@@ -1,0 +1,154 @@
+name: Winluma SEO v4 Batch 09 full build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - winluma-seo-v4-batch09-20261204
+    paths:
+      - '.github/workflows/winluma-seo-v4-batch09-full.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Build static llama.cpp server
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cmake build-essential
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git /tmp/llama.cpp
+          cmake -S /tmp/llama.cpp -B /tmp/llama.cpp/build \
+            -DGGML_NATIVE=OFF -DGGML_OPENMP=ON -DLLAMA_CURL=OFF \
+            -DBUILD_SHARED_LIBS=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/llama.cpp/build --config Release -j2 --target llama-server
+          mkdir -p runtime/bin runtime/model
+          cp /tmp/llama.cpp/build/bin/llama-server runtime/bin/
+          chmod +x runtime/bin/llama-server
+      - name: Download Apache-2.0 Qwen translation model
+        shell: bash
+        run: |
+          set -euxo pipefail
+          curl -L --fail --retry 5 --retry-delay 3 \
+            -o runtime/model/Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf \
+            'https://huggingface.co/bartowski/Qwen_Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf?download=true'
+          cat > runtime/MODEL_PROVENANCE.json <<'EOF'
+          {
+            "model": "Qwen/Qwen3-4B-Instruct-2507",
+            "gguf_repository": "bartowski/Qwen_Qwen3-4B-Instruct-2507-GGUF",
+            "quantization": "Q4_K_M",
+            "license": "Apache-2.0",
+            "purpose": "Two-pass WINLUMA SEO v4 translation and AI linguistic review"
+          }
+          EOF
+          find runtime -type f -print0 | sort -z | xargs -0 sha256sum > runtime/SHA256SUMS.txt
+          du -sh runtime runtime/model
+      - name: Upload reusable Qwen runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-seo-v4-batch09-qwen-runtime
+          path: runtime
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  translate:
+    needs: prepare-runtime
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        locale:
+          - pnb-Arab-PK
+          - zu-ZA
+          - ps-AF
+          - arz-EG
+          - jv-ID
+          - apc-Arab
+          - bho-IN
+          - ary-MA
+          - arq-DZ
+          - su-ID
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Qwen runtime
+        uses: actions/download-artifact@v4
+        with:
+          name: winluma-seo-v4-batch09-qwen-runtime
+          path: /tmp/qwen-runtime
+      - name: Start locale translation server
+        shell: bash
+        run: |
+          set -euxo pipefail
+          chmod +x /tmp/qwen-runtime/bin/llama-server
+          nohup /tmp/qwen-runtime/bin/llama-server \
+            -m /tmp/qwen-runtime/model/Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf \
+            --alias qwen --jinja --host 127.0.0.1 --port 8080 \
+            -c 16384 -t 4 --parallel 1 \
+            > /tmp/qwen-${{ matrix.locale }}.log 2>&1 &
+          for i in $(seq 1 240); do
+            curl -fsS http://127.0.0.1:8080/health && exit 0
+            sleep 2
+          done
+          cat /tmp/qwen-${{ matrix.locale }}.log
+          exit 1
+      - name: Translate and review all 1,527 fields
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python winluma_seo_v4_batch09_20261204/qwen_batch09_worker.py \
+            --locale '${{ matrix.locale }}' \
+            --output-root batch09-output \
+            --endpoint http://127.0.0.1:8080
+      - name: Preserve server log and runtime provenance
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p batch09-output/${{ matrix.locale }}/execution
+          cp /tmp/qwen-${{ matrix.locale }}.log batch09-output/${{ matrix.locale }}/execution/server.log || true
+          cp /tmp/qwen-runtime/MODEL_PROVENANCE.json batch09-output/${{ matrix.locale }}/execution/ || true
+          cp /tmp/qwen-runtime/SHA256SUMS.txt batch09-output/${{ matrix.locale }}/execution/RUNTIME_SHA256SUMS.txt || true
+      - name: Upload durable locale result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: batch09-locale-${{ matrix.locale }}
+          path: batch09-output
+          compression-level: 6
+          retention-days: 2
+          if-no-files-found: error
+
+  aggregate:
+    needs: translate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download all ten locale packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: batch09-locale-*
+          path: locale-artifacts
+          merge-multiple: true
+      - name: Run independent batch aggregation and read-back
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python winluma_seo_v4_batch09_20261204/qwen_batch09_aggregate.py \
+            --input-root locale-artifacts \
+            --output-root final-delivery
+      - name: Upload final verified Batch 09 delivery
+        uses: actions/upload-artifact@v4
+        with:
+          name: WINLUMA_SEO_v4_TRANSLATIONS_BATCH09_LANGUAGES_81_TO_90
+          path: final-delivery
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
