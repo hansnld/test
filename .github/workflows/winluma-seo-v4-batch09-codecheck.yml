@@ -26,6 +26,7 @@ jobs:
             winluma_seo_v4_batch09_20261204/qwen_batch09_worker.py \
             winluma_seo_v4_batch09_20261204/qwen_batch09_runtime_patch.py \
             winluma_seo_v4_batch09_20261204/qwen_batch09_worker_entry.py \
+            winluma_seo_v4_batch09_20261204/qwen_batch09_fast_worker.py \
             winluma_seo_v4_batch09_20261204/qwen_batch09_aggregate.py \
             winluma_seo_v4_batch09_20261204/qwen_batch09_postaudit.py \
             winluma_seo_v4_batch09_20261204/qwen_batch09_aggregate_entry.py
@@ -39,6 +40,7 @@ jobs:
           from batch09_runner import compact_payload
           from qwen_batch09_worker import LOCALES
           import qwen_batch09_runtime_patch
+          import qwen_batch09_fast_worker
           data=compact_payload()
           fields=data['fields']
           assert len(fields)==1527
@@ -46,5 +48,6 @@ jobs:
           assert sum(f['kind'] in {'internal_page_target','link_target'} for f in fields)==62
           assert len(LOCALES)==10
           assert data['source_bundle_sha256']=='dd7735a2ae0a6bacab8c29731b7c099c3dd5354c2ebb7e140a1d9a1ac73343e5'
-          print(json.dumps({'result':'PASS','fields':len(fields),'translated':1465,'exact':62,'locales':list(LOCALES)},indent=2))
+          assert data['compact_payload_sha256']=='6d9956c1817f1e9f290d0d316928699f41392a046bc909be92bb6d35268edb95'
+          print(json.dumps({'result':'PASS','fields':len(fields),'translated':1465,'exact':62,'locales':list(LOCALES),'fast_worker':'imported'},indent=2))
           PY
