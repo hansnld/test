@@ -27,6 +27,7 @@ jobs:
             winluma_seo_v4_batch09_20261204/qwen_batch09_runtime_patch.py \
             winluma_seo_v4_batch09_20261204/qwen_batch09_worker_entry.py \
             winluma_seo_v4_batch09_20261204/qwen_batch09_aggregate.py \
+            winluma_seo_v4_batch09_20261204/qwen_batch09_postaudit.py \
             winluma_seo_v4_batch09_20261204/qwen_batch09_aggregate_entry.py
       - name: Verify canonical source reconstruction and contracts
         shell: bash
@@ -37,7 +38,7 @@ jobs:
           import json
           from batch09_runner import compact_payload
           from qwen_batch09_worker import LOCALES
-          from qwen_batch09_runtime_patch import worker
+          import qwen_batch09_runtime_patch
           data=compact_payload()
           fields=data['fields']
           assert len(fields)==1527
