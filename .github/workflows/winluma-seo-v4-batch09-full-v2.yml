@@ -1,4 +1,4 @@
-name: Winluma SEO v4 Batch 09 definitive concurrent build
+name: Winluma SEO v4 Batch 09 definitive all-locale build
 
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ jobs:
   translate:
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 10
       matrix:
         locale:
           - pnb-Arab-PK
@@ -79,7 +79,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: batch09-v6-locale-${{ matrix.locale }}
+          name: batch09-v7-locale-${{ matrix.locale }}
           path: batch09-output
           compression-level: 6
           retention-days: 14
@@ -94,7 +94,7 @@ jobs:
       - name: Download all ten definitive locale packages
         uses: actions/download-artifact@v4
         with:
-          pattern: batch09-v6-locale-*
+          pattern: batch09-v7-locale-*
           path: locale-artifacts
           merge-multiple: true
       - name: Run aggregation, validators, cross-language anomaly audit and read-back
