@@ -1,0 +1,28 @@
+name: WINLUMA Promo17 export old source subset
+
+on:
+  push:
+    branches:
+      - winluma-promo17-completion-20261205
+    paths:
+      - '.github/workflows/winluma-promo17-export-old17.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export hash-verified old 17-page field subset
+        run: python promo17_completion/export_old17.py
+      - name: Upload source subset
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-promo17-old17-source-subset
+          path: old17-export
+          compression-level: 9
+          retention-days: 7
+          if-no-files-found: error
