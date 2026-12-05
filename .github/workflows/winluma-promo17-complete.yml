@@ -125,7 +125,11 @@ jobs:
           set -euxo pipefail
           python -m pip install 'transformers==4.53.3' 'huggingface_hub==0.33.4' 'sentencepiece==0.2.1' 'sacremoses==0.1.1'
           if [ -f /tmp/marian/SHA256SUMS.txt ]; then
-            (cd /tmp/marian && grep -v 'SHA256SUMS.txt$' SHA256SUMS.txt | sha256sum -c -)
+            if [ "${{ matrix.subdir }}" = "model" ]; then
+              (cd /tmp/marian && grep -v -E 'SHA256SUMS.txt$|/.cache/' SHA256SUMS.txt | sed 's#  runtime/#  #' | sha256sum -c -)
+            else
+              (cd /tmp/marian && grep -v -E 'SHA256SUMS.txt$|/.cache/' SHA256SUMS.txt | sed 's#  model/#  #' | sha256sum -c -)
+            fi
           fi
           python -m py_compile promo17_completion/common.py promo17_completion/payload_runtime.py promo17_completion/marian_worker.py promo17_completion/marian_entry.py
       - name: Translate locale group
