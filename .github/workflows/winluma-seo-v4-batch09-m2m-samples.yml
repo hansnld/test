@@ -1,0 +1,63 @@
+name: Winluma SEO v4 Batch 09 M2M samples
+
+on:
+  push:
+    branches:
+      - winluma-seo-v4-batch09-20261204
+    paths:
+      - '.github/workflows/winluma-seo-v4-batch09-m2m-samples.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: Download M2M100 runtime
+        uses: actions/download-artifact@v4
+        with:
+          name: winluma-seo-v4-batch09-m2m100-int8
+          path: runtime
+          github-token: ${{ github.token }}
+          repository: hansnld/test
+          run-id: 47470140331
+      - name: Translate fixed quality samples
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'ctranslate2==4.6.1' 'sentencepiece==0.2.1'
+          python - <<'PY'
+          import json, time
+          from pathlib import Path
+          import ctranslate2
+          import sentencepiece as spm
+          model=Path('runtime/model')
+          sp=spm.SentencePieceProcessor(model_file=str(model/'sentencepiece.bpe.model'))
+          translator=ctranslate2.Translator(str(model),device='cpu',compute_type='int8',inter_threads=1,intra_threads=4)
+          samples=[
+            'Everyone has a dream. Every day, we try to make one come true.',
+            'Participation is free.',
+            'With fourteen base choices and five permanent extras, the calculation is 14 × 2 + 5 = 33 ordinary choices during the referral reward.',
+            'WINLUMA’s ambition is to direct around 80% of advertising revenue towards prizes.',
+            'Jumping Jack and Pink Dot are approved games planned for a later release.'
+          ]
+          result={}
+          for code in ['zu','ps','jv','su','pa','ar']:
+            source=[['__en__',*sp.encode(x,out_type=str),'</s>'] for x in samples]
+            out=translator.translate_batch(source,target_prefix=[[f'__{code}__'] for _ in source],beam_size=5,max_decoding_length=512,repetition_penalty=1.05)
+            result[code]=[sp.decode(x.hypotheses[0][1:]) for x in out]
+          Path('m2m_samples.json').write_text(json.dumps({'samples':samples,'targets':result},ensure_ascii=False,indent=2)+'\n')
+          PY
+      - name: Upload sample results
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-seo-v4-batch09-m2m-samples
+          path: m2m_samples.json
+          retention-days: 1
+          if-no-files-found: error
