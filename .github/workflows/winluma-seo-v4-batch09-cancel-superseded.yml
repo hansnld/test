@@ -22,6 +22,7 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
+          echo 'Cancelling superseded exploratory and path-defective runs.'
           for run_id in 47471594083 47471915166 47472720995 47472794260; do
             status=$(curl -sS -o /tmp/cancel-${run_id}.json -w '%{http_code}' \
               -X POST \
@@ -34,4 +35,4 @@ jobs:
               *) cat /tmp/cancel-${run_id}.json; exit 1 ;;
             esac
           done
-          echo 'Superseded runs cancelled; definitive run 47473123252 remains active.'
+          echo 'Superseded runs cancelled; definitive checksum-corrected run 47473123252 remains active.'
