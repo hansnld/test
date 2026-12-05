@@ -1,0 +1,246 @@
+name: WINLUMA Promo17 complete remaining translations
+
+on:
+  push:
+    branches:
+      - winluma-promo17-completion-20261205
+    paths:
+      - '.github/workflows/winluma-promo17-complete.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  m2m:
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        include:
+          - group: g01
+            pairs: 'el-GR:el sk-SK:sk sq-AL:sq mk-MK:mk lt-LT:lt'
+          - group: g02
+            pairs: 'lv-LV:lv is-IS:is ga-IE:ga cy-GB:cy lb-LU:lb'
+          - group: g03
+            pairs: 'gl-ES:gl fy-NL:fy fa-IR:fa ur-PK:ur hi-IN:hi'
+          - group: g04
+            pairs: 'bn-BD:bn fil-PH:tl vi-VN:vi th-TH:th ja-JP:ja'
+          - group: g05
+            pairs: 'ko-KR:ko sw-TZ:sw az-AZ:az hy-AM:hy ka-GE:ka'
+          - group: g06
+            pairs: 'kk-KZ:kk uz-UZ:uz he-IL:he af-ZA:af ht-HT:ht'
+          - group: g07
+            pairs: 'mn-MN:mn ne-NP:ne si-LK:si ta-LK:ta km-KH:km'
+          - group: g08
+            pairs: 'lo-LA:lo my-MM:my am-ET:am pa-Guru-IN:pa ha-NG:ha'
+          - group: g09
+            pairs: 'yo-NG:yo zu-ZA:zu ps-AF:ps jv-ID:jv su-ID:su'
+          - group: g10
+            pairs: 'or-IN:or ceb-PH:ceb xh-ZA:xh ig-NG:ig sd-Arab-PK:sd'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verified M2M100 runtime
+        uses: actions/download-artifact@v4
+        with:
+          name: winluma-seo-v4-batch09-m2m100-int8
+          path: /tmp/m2m
+          github-token: ${{ github.token }}
+          repository: hansnld/test
+          run-id: 47470140331
+      - name: Install runtime and verify model
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'ctranslate2==4.6.1' 'sentencepiece==0.2.1'
+          cd /tmp/m2m
+          grep -v 'SHA256SUMS.txt$' SHA256SUMS.txt | sha256sum -c -
+          cd "$GITHUB_WORKSPACE"
+          python -m py_compile promo17_completion/common.py promo17_completion/payload_runtime.py promo17_completion/m2m_worker.py promo17_completion/m2m_entry.py
+      - name: Translate locale group
+        env:
+          PAIRS: ${{ matrix.pairs }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p output
+          for pair in $PAIRS; do
+            locale="${pair%%:*}"
+            code="${pair#*:}"
+            python promo17_completion/m2m_entry.py --locale "$locale" --target-code "$code" --model-dir /tmp/m2m/model --output-root output
+          done
+      - name: Upload completed group
+        uses: actions/upload-artifact@v4
+        with:
+          name: promo17-m2m-${{ matrix.group }}
+          path: output
+          compression-level: 6
+          retention-days: 14
+          if-no-files-found: error
+
+  marian:
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - group: mul1
+            artifact: winluma-seo-v4-batch09-runtime
+            run_id: 47466669196
+            subdir: 'model'
+            pairs: 'eu-ES:eus pap-AW:pap tg-TJ:tgk_Cyrl tk-TM:tuk_Latn yue-Hant-HK:yue_Hant'
+          - group: mul2
+            artifact: winluma-seo-v4-batch09-runtime
+            run_id: 47466669196
+            subdir: 'model'
+            pairs: 'nan-TW:nan wuu-CN:wuu dz-BT:bod ug-Arab-CN:uig_Arab'
+          - group: iir
+            artifact: winluma-seo-v4-batch09-model-iir
+            run_id: 47467022484
+            subdir: '.'
+            pairs: 'kmr-Latn:kur_Latn ckb-Arab:kur_Arab as-IN:asm mai-IN:mai'
+          - group: afa
+            artifact: winluma-seo-v4-batch09-model-afa
+            run_id: 47467022484
+            subdir: '.'
+            pairs: 'arz-EG:arz arq-DZ:arq'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verified OPUS model
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: /tmp/marian
+          github-token: ${{ github.token }}
+          repository: hansnld/test
+          run-id: ${{ matrix.run_id }}
+      - name: Install translation runtime and verify model files
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'transformers==4.53.3' 'huggingface_hub==0.33.4' 'sentencepiece==0.2.1' 'sacremoses==0.1.1'
+          if [ -f /tmp/marian/SHA256SUMS.txt ]; then
+            (cd /tmp/marian && grep -v 'SHA256SUMS.txt$' SHA256SUMS.txt | sha256sum -c -)
+          fi
+          python -m py_compile promo17_completion/common.py promo17_completion/payload_runtime.py promo17_completion/marian_worker.py promo17_completion/marian_entry.py
+      - name: Translate locale group
+        env:
+          PAIRS: ${{ matrix.pairs }}
+          MODEL_SUBDIR: ${{ matrix.subdir }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p output
+          model_dir=/tmp/marian
+          if [ "$MODEL_SUBDIR" != "." ]; then model_dir="/tmp/marian/$MODEL_SUBDIR"; fi
+          for pair in $PAIRS; do
+            locale="${pair%%:*}"
+            tag="${pair#*:}"
+            python promo17_completion/marian_entry.py --locale "$locale" --target-tag "$tag" --model-dir "$model_dir" --output-root output
+          done
+      - name: Upload completed group
+        uses: actions/upload-artifact@v4
+        with:
+          name: promo17-marian-${{ matrix.group }}
+          path: output
+          compression-level: 6
+          retention-days: 14
+          if-no-files-found: error
+
+  qwen:
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        locale:
+          - pcm-NG
+          - pnb-Arab-PK
+          - skr-Arab-PK
+          - hak-TW
+          - dv-MV
+          - ak-GH
+          - bho-IN
+          - apc-Arab
+          - ary-MA
+          - acm-IQ
+          - afb-Arab
+          - aeb-TN
+          - apd-SD
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verified Qwen runtime
+        uses: actions/download-artifact@v4
+        with:
+          name: winluma-seo-v4-batch09-qwen-runtime
+          path: /tmp/qwen
+          github-token: ${{ github.token }}
+          repository: hansnld/test
+          run-id: 47471915166
+      - name: Verify and start four-slot translation server
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd /tmp/qwen
+          grep -v 'SHA256SUMS.txt$' SHA256SUMS.txt | sed 's#  runtime/#  #' | sha256sum -c -
+          chmod +x bin/llama-server
+          nohup bin/llama-server -m model/Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf --alias qwen --jinja --host 127.0.0.1 --port 8080 -c 32768 -t 4 --parallel 4 > /tmp/qwen-${{ matrix.locale }}.log 2>&1 &
+          for i in $(seq 1 240); do
+            curl -fsS http://127.0.0.1:8080/health && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8080/health
+          cd "$GITHUB_WORKSPACE"
+          python -m py_compile promo17_completion/common.py promo17_completion/payload_runtime.py promo17_completion/qwen_worker.py promo17_completion/qwen_entry.py
+      - name: Translate and validate difficult locale
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p output
+          python promo17_completion/qwen_entry.py --locale '${{ matrix.locale }}' --endpoint http://127.0.0.1:8080 --output-root output
+      - name: Preserve execution log
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p output/${{ matrix.locale }}/execution
+          cp /tmp/qwen-${{ matrix.locale }}.log output/${{ matrix.locale }}/execution/server.log || true
+      - name: Upload completed locale
+        uses: actions/upload-artifact@v4
+        with:
+          name: promo17-qwen-${{ matrix.locale }}
+          path: output
+          compression-level: 6
+          retention-days: 14
+          if-no-files-found: error
+
+  aggregate:
+    needs: [m2m, marian, qwen]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download all completed locale artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: promo17-*
+          path: locale-artifacts
+          merge-multiple: true
+      - name: Aggregate and independently read back
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python promo17_completion/aggregate_entry.py --input-root locale-artifacts --output-root final-delivery
+      - name: Upload remaining-language completion package
+        uses: actions/upload-artifact@v4
+        with:
+          name: WINLUMA_PROMO17_REMAINING_78_COMPLETED
+          path: final-delivery
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
