@@ -22,8 +22,8 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          echo 'Cancelling superseded exploratory and path-defective runs.'
-          for run_id in 47471594083 47471915166 47472720995 47472794260 47473123252; do
+          echo 'Cancelling superseded exploratory, path-defective and sequential runs.'
+          for run_id in 47471594083 47471915166 47472720995 47472794260 47473123252 47473381179; do
             status=$(curl -sS -o /tmp/cancel-${run_id}.json -w '%{http_code}' \
               -X POST \
               -H "Authorization: Bearer ${GH_TOKEN}" \
@@ -35,4 +35,4 @@ jobs:
               *) cat /tmp/cancel-${run_id}.json; exit 1 ;;
             esac
           done
-          echo 'Superseded runs cancelled; definitive self-entry-corrected run 47473381179 remains active.'
+          echo 'Only concurrent definitive run 47474451900 remains active.'
