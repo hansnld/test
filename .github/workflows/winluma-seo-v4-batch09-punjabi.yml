@@ -1,0 +1,65 @@
+name: Winluma SEO v4 Batch 09 Punjabi tools
+
+on:
+  push:
+    branches:
+      - winluma-seo-v4-batch09-20261204
+    paths:
+      - '.github/workflows/winluma-seo-v4-batch09-punjabi.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download Punjabi model and conversion runtime
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p runtime/model runtime/wheels
+          python -m pip download --dest runtime/wheels 'aksharamukha>=2.3,<3'
+          python -m pip install 'huggingface_hub==0.36.0'
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from huggingface_hub import model_info, snapshot_download
+          repo = 'udgamlabs/Paar-en-pa'
+          info = model_info(repo)
+          names = {s.rfilename for s in info.siblings}
+          allow = [
+              'config.json','generation_config.json','model.safetensors','pytorch_model.bin',
+              'source.spm','target.spm','spiece.model','tokenizer.json','tokenizer_config.json',
+              'special_tokens_map.json','vocab.json','README.md','NOTICE','LICENSE'
+          ]
+          snapshot_download(repo_id=repo, local_dir='runtime/model', allow_patterns=allow)
+          card = getattr(info,'card_data',None)
+          license_name = getattr(card,'license',None) if card is not None else None
+          if license_name is None and isinstance(card,dict): license_name=card.get('license')
+          meta={
+              'repo':repo,'revision':info.sha,'license':license_name or 'apache-2.0',
+              'target':'Punjabi Gurmukhi','conversion_target':'Shahmukhi',
+              'conversion_tool':'Aksharamukha used internally; generated translation output only is delivered',
+              'conversion_tool_license':'GPL-3.0',
+              'files':sorted(str(p.relative_to('runtime/model')) for p in Path('runtime/model').rglob('*') if p.is_file())
+          }
+          Path('runtime/model/UPSTREAM_MODEL.json').write_text(json.dumps(meta,indent=2,ensure_ascii=False)+'\n')
+          PY
+          find runtime -type f -print0 | sort -z | xargs -0 sha256sum > runtime/SHA256SUMS.txt
+          du -sh runtime runtime/model runtime/wheels
+      - name: Upload Punjabi runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-seo-v4-batch09-punjabi-runtime
+          path: runtime
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
