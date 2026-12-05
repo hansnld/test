@@ -1,4 +1,4 @@
-name: Winluma SEO v4 Batch 09 definitive build
+name: Winluma SEO v4 Batch 09 definitive concurrent build
 
 on:
   workflow_dispatch:
@@ -41,7 +41,7 @@ jobs:
           github-token: ${{ github.token }}
           repository: hansnld/test
           run-id: 47471915166
-      - name: Verify and start locale translation server
+      - name: Verify and start four-slot locale translation server
         shell: bash
         run: |
           set -euxo pipefail
@@ -51,7 +51,7 @@ jobs:
           nohup bin/llama-server \
             -m model/Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf \
             --alias qwen --jinja --host 127.0.0.1 --port 8080 \
-            -c 16384 -t 4 --parallel 1 \
+            -c 32768 -t 4 --parallel 4 \
             > /tmp/qwen-${{ matrix.locale }}.log 2>&1 &
           for i in $(seq 1 240); do
             curl -fsS http://127.0.0.1:8080/health && exit 0
@@ -59,11 +59,11 @@ jobs:
           done
           cat /tmp/qwen-${{ matrix.locale }}.log
           exit 1
-      - name: Translate and review all 1,527 fields with definitive worker
+      - name: Translate and review all 1,527 fields with concurrent definitive worker
         shell: bash
         run: |
           set -euxo pipefail
-          python winluma_seo_v4_batch09_20261204/qwen_batch09_worker_entry.py \
+          python winluma_seo_v4_batch09_20261204/qwen_batch09_fast_worker.py \
             --locale '${{ matrix.locale }}' \
             --output-root batch09-output \
             --endpoint http://127.0.0.1:8080
@@ -79,7 +79,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: batch09-v5-locale-${{ matrix.locale }}
+          name: batch09-v6-locale-${{ matrix.locale }}
           path: batch09-output
           compression-level: 6
           retention-days: 14
@@ -94,7 +94,7 @@ jobs:
       - name: Download all ten definitive locale packages
         uses: actions/download-artifact@v4
         with:
-          pattern: batch09-v5-locale-*
+          pattern: batch09-v6-locale-*
           path: locale-artifacts
           merge-multiple: true
       - name: Run aggregation, validators, cross-language anomaly audit and read-back
