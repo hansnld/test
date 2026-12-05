@@ -1,0 +1,91 @@
+name: WINLUMA Promo17 collect remaining 78 locales
+
+on:
+  push:
+    branches:
+      - winluma-promo17-completion-20261205
+    paths:
+      - '.github/workflows/winluma-promo17-collect.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for all validated locale artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAIN_RUN: '47580964964'
+          MARIAN_RUN: '47581577238'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          import json, os, time, urllib.request
+          token=os.environ['GH_TOKEN']
+          repo=os.environ['GITHUB_REPOSITORY']
+          expected={os.environ['MAIN_RUN']:23, os.environ['MARIAN_RUN']:4}
+          headers={'Authorization':f'Bearer {token}','Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}
+          deadline=time.time()+4*60*60
+          while True:
+              state={}
+              ready=True
+              for run_id,count in expected.items():
+                  req=urllib.request.Request(f'https://api.github.com/repos/{repo}/actions/runs/{run_id}/artifacts?per_page=100',headers=headers)
+                  with urllib.request.urlopen(req,timeout=60) as r:data=json.load(r)
+                  names=[a['name'] for a in data.get('artifacts',[]) if not a.get('expired')]
+                  state[run_id]=names
+                  if len(names)<count:ready=False
+              print(json.dumps({k:len(v) for k,v in state.items()}),flush=True)
+              if ready:
+                  break
+              if time.time()>deadline:
+                  raise SystemExit('Timed out before all validated locale artifacts were available: '+json.dumps(state))
+              time.sleep(30)
+          PY
+      - name: Download M2M groups
+        uses: actions/download-artifact@v4
+        with:
+          pattern: promo17-m2m-*
+          path: locale-artifacts
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          repository: hansnld/test
+          run-id: 47580964964
+      - name: Download Qwen locales
+        uses: actions/download-artifact@v4
+        with:
+          pattern: promo17-qwen-*
+          path: locale-artifacts
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          repository: hansnld/test
+          run-id: 47580964964
+      - name: Download Marian groups
+        uses: actions/download-artifact@v4
+        with:
+          pattern: promo17-marian-v3-*
+          path: locale-artifacts
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          repository: hansnld/test
+          run-id: 47581577238
+      - name: Aggregate, validate and fully read back all 78 locales
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python promo17_completion/aggregate_entry.py --input-root locale-artifacts --output-root final-delivery
+      - name: Upload definitive remaining-78 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: WINLUMA_PROMO17_REMAINING_78_COMPLETED
+          path: final-delivery
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error
