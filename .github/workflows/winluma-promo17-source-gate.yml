@@ -1,0 +1,39 @@
+name: WINLUMA Promo17 source contract gate
+
+on:
+  push:
+    branches:
+      - winluma-promo17-completion-20261205
+    paths:
+      - '.github/workflows/winluma-promo17-source-gate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reconstruct and verify exact current Promo17 source
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd promo17_completion
+          python - <<'PY'
+          import hashlib,json
+          import common,payload_runtime
+          data=payload_runtime.load_payload()
+          fields=data['reference']['fields']
+          rows=[[f['field_id'],f['kind'],f['source_text'],data['pointers'][f['field_id']]] for f in fields]
+          digest=hashlib.sha256(json.dumps(rows,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+          assert len(fields)==537
+          assert sum(f['kind'] in {'public_text','shared_ui'} for f in fields)==517
+          assert sum(f['kind'] in {'internal_page_target','link_target'} for f in fields)==20
+          assert digest=='c90e867ded77055a586847f204d05a6940a0ca2fadc446b0cd6bbb2c1b604997'
+          assert data['reference']['source_bundle_sha256']=='921dbcd9e9dc498c4a8b6261fa88246bfe6c41e0b024655c07e4708a83f865fd'
+          assert data['reference']['source_manifest_sha256']=='87c30682254162cd8fd9bf7627b282931194ed6857f4941db6828635d332a380'
+          assert data['reference']['source_revision']=='v4-repair04.1'
+          print(json.dumps({'result':'PASS','fields':537,'translated':517,'protected':20,'field_contract_sha256':digest},indent=2))
+          PY
