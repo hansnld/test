@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euxo pipefail
           python - <<'PY'
-          import json, urllib.request
+          import json, re, urllib.request
           samples=[
             {'id':'dreams','text':'Everyone has a dream. Every day, we try to make one come true.'},
             {'id':'free','text':'Participation is free.'},
@@ -77,29 +77,31 @@ jobs:
             ['arq-DZ','natural Algerian Darja in Arabic script'],
             ['su-ID','natural Indonesian Sundanese in Latin script']
           ]
+          rules=[
+            'Return ONLY a valid JSON array of objects containing exactly id and target.',
+            'Translate completely, naturally and accurately; do not summarize or omit clauses.',
+            'Preserve WINLUMA, Jumping Jack, Pink Dot, AD50, all digits, the exact formula 14 × 2 + 5 = 33, percentages and protected names.',
+            'The word try in the Dreams motto means sincere daily effort, not a guarantee of completing one dream each day.',
+            'Preserve the distinction between current and planned features.',
+            'Use the requested regional language and writing system, not a neighbouring language.',
+            'Do not add explanations or markdown.'
+          ]
           result={}
           for locale,language in locales:
-            prompt=f'''Translate the seven JSON records below from English into {language} for the locale {locale}.
-Return ONLY a valid JSON array with objects containing exactly id and target.
-Rules:
-- Translate completely, naturally and accurately; do not summarize or omit clauses.
-- Preserve WINLUMA, Jumping Jack, Pink Dot, AD50, all digits, 14 × 2 + 5 = 33, percentages and punctuation exactly where meaningful.
-- The word try in the Dreams motto means sincere daily effort, not a guarantee of completing one dream each day.
-- Preserve the distinction between current and planned features.
-- Use the requested regional language and writing system, not a neighbouring language.
-- Do not add explanations.
-INPUT:
-{json.dumps(samples,ensure_ascii=False)}'''
-            body=json.dumps({'model':'qwen','messages':[{'role':'user','content':prompt}], 'temperature':0, 'max_tokens':4096, 'response_format':{'type':'json_object'}}).encode()
+            prompt='Translate the JSON records from English into '+language+' for locale '+locale+'.\n'+'\n'.join('- '+x for x in rules)+'\nINPUT:\n'+json.dumps(samples,ensure_ascii=False)
+            body=json.dumps({'model':'qwen','messages':[{'role':'user','content':prompt}], 'temperature':0, 'max_tokens':4096}).encode()
             req=urllib.request.Request('http://127.0.0.1:8080/v1/chat/completions',data=body,headers={'Content-Type':'application/json'})
-            with urllib.request.urlopen(req,timeout=900) as r: payload=json.load(r)
-            raw=payload['choices'][0]['message']['content']
+            with urllib.request.urlopen(req,timeout=900) as r:
+              payload=json.load(r)
+            raw=payload['choices'][0]['message']['content'].strip()
+            cleaned=re.sub(r'^```(?:json)?\s*|\s*```$','',raw,flags=re.I|re.S).strip()
             try:
-              parsed=json.loads(raw)
+              parsed=json.loads(cleaned)
             except Exception:
               parsed=None
             result[locale]={'language':language,'raw':raw,'parsed':parsed,'usage':payload.get('usage')}
-          open('qwen_batch09_samples.json','w',encoding='utf-8').write(json.dumps({'model':'Qwen/Qwen3-4B-Instruct-2507','quant':'Q4_K_M','license':'Apache-2.0','source':samples,'results':result},ensure_ascii=False,indent=2)+'\n')
+          output={'model':'Qwen/Qwen3-4B-Instruct-2507','quant':'Q4_K_M','license':'Apache-2.0','source':samples,'results':result}
+          open('qwen_batch09_samples.json','w',encoding='utf-8').write(json.dumps(output,ensure_ascii=False,indent=2)+'\n')
           PY
       - name: Upload sample results and logs
         uses: actions/upload-artifact@v4
