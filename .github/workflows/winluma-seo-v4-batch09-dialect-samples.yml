@@ -1,0 +1,124 @@
+name: Winluma SEO v4 Batch 09 dialect samples
+
+on:
+  push:
+    branches:
+      - winluma-seo-v4-batch09-20261204
+    paths:
+      - '.github/workflows/winluma-seo-v4-batch09-dialect-samples.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  levantine-egyptian:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Translate Egyptian and Levantine samples
+        shell: bash
+        env: {HF_HUB_DISABLE_XET: '1'}
+        run: |
+          set -euxo pipefail
+          python -m pip install 'torch>=2.4,<3' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'transformers==4.53.3' 'sentencepiece==0.2.1' 'sacremoses==0.1.1'
+          python - <<'PY'
+          import json, torch
+          from pathlib import Path
+          from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+          repo='guymorlan/English2Dialect'
+          tok=AutoTokenizer.from_pretrained(repo)
+          model=AutoModelForSeq2SeqLM.from_pretrained(repo)
+          model.eval()
+          samples=[
+            'Everyone has a dream. Every day, we try to make one come true.',
+            'Participation is free.',
+            'With fourteen base choices and five permanent extras, the calculation is 14 × 2 + 5 = 33 ordinary choices during the referral reward.',
+            'WINLUMA’s ambition is to direct around 80% of advertising revenue towards prizes.',
+            'Jumping Jack and Pink Dot are approved games planned for a later release.'
+          ]
+          result={}
+          for dialect in ['E','S','L','P']:
+            encoded=tok([dialect+' '+x for x in samples],return_tensors='pt',padding=True,truncation=True,max_length=512)
+            with torch.inference_mode(): out=model.generate(**encoded,num_beams=5,max_new_tokens=512,repetition_penalty=1.05)
+            result[dialect]=tok.batch_decode(out,skip_special_tokens=True)
+          Path('dialect-shami-egyptian.json').write_text(json.dumps({'model':repo,'license':'MIT','samples':samples,'targets':result},ensure_ascii=False,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: dialect-shami-egyptian-samples, path: dialect-shami-egyptian.json, retention-days: 1, if-no-files-found: error}
+
+  moroccan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Translate Moroccan Darija samples
+        shell: bash
+        env: {HF_HUB_DISABLE_XET: '1'}
+        run: |
+          set -euxo pipefail
+          npm init -y >/dev/null
+          npm install @huggingface/transformers
+          cat > sample.mjs <<'JS'
+          import fs from 'node:fs';
+          import { pipeline, env } from '@huggingface/transformers';
+          env.allowRemoteModels = true;
+          const repo='essprod/darija-mt-onnx';
+          const samples=[
+            'Everyone has a dream. Every day, we try to make one come true.',
+            'Participation is free.',
+            'With fourteen base choices and five permanent extras, the calculation is 14 × 2 + 5 = 33 ordinary choices during the referral reward.',
+            'WINLUMA’s ambition is to direct around 80% of advertising revenue towards prizes.',
+            'Jumping Jack and Pink Dot are approved games planned for a later release.'
+          ];
+          const tr=await pipeline('translation',repo,{dtype:'q8'});
+          const targets=[];
+          for (const s of samples) {
+            const out=await tr(s,{max_new_tokens:512,num_beams:5});
+            targets.push(out[0].translation_text);
+          }
+          fs.writeFileSync('dialect-moroccan.json',JSON.stringify({model:repo,license:'Apache-2.0',samples,targets},null,2)+'\n');
+          JS
+          node sample.mjs
+      - uses: actions/upload-artifact@v4
+        with: {name: dialect-moroccan-samples, path: dialect-moroccan.json, retention-days: 1, if-no-files-found: error}
+
+  algerian:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Translate Algerian Darja samples
+        shell: bash
+        env: {HF_HUB_DISABLE_XET: '1'}
+        run: |
+          set -euxo pipefail
+          python -m pip install 'torch>=2.4,<3' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'transformers==4.53.3' 'sentencepiece==0.2.1' 'sacremoses==0.1.1'
+          python - <<'PY'
+          import json, torch
+          from pathlib import Path
+          from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+          repo='DarjaCore/english-darja-translation'
+          tok=AutoTokenizer.from_pretrained(repo,trust_remote_code=True)
+          model=AutoModelForSeq2SeqLM.from_pretrained(repo,trust_remote_code=True)
+          model.eval()
+          samples=[
+            'Everyone has a dream. Every day, we try to make one come true.',
+            'Participation is free.',
+            'With fourteen base choices and five permanent extras, the calculation is 14 × 2 + 5 = 33 ordinary choices during the referral reward.',
+            'WINLUMA’s ambition is to direct around 80% of advertising revenue towards prizes.',
+            'Jumping Jack and Pink Dot are approved games planned for a later release.'
+          ]
+          encoded=tok(samples,return_tensors='pt',padding=True,truncation=True,max_length=512)
+          with torch.inference_mode(): out=model.generate(**encoded,num_beams=5,max_new_tokens=512,repetition_penalty=1.05)
+          targets=tok.batch_decode(out,skip_special_tokens=True)
+          Path('dialect-algerian.json').write_text(json.dumps({'model':repo,'license':'Apache-2.0','samples':samples,'targets':targets},ensure_ascii=False,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: dialect-algerian-samples, path: dialect-algerian.json, retention-days: 1, if-no-files-found: error}
