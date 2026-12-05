@@ -1,0 +1,87 @@
+name: Winluma SEO v4 Batch 09 runtime
+
+on:
+  push:
+    branches:
+      - winluma-seo-v4-batch09-20261204
+    paths:
+      - '.github/workflows/winluma-seo-v4-batch09-runtime.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download Python runtime wheels
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p runtime/wheels runtime/model
+          python -m pip download --no-deps --dest runtime/wheels \
+            'transformers==4.53.3' \
+            'tokenizers==0.21.4' \
+            'sacremoses==0.1.1'
+      - name: Download Apache-2.0 multilingual OPUS model
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'huggingface_hub==0.36.0'
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from huggingface_hub import model_info, snapshot_download
+          repo = 'Helsinki-NLP/opus-mt-en-mul'
+          info = model_info(repo)
+          names = {s.rfilename for s in info.siblings}
+          weight = 'model.safetensors' if 'model.safetensors' in names else 'pytorch_model.bin'
+          allow = [
+              'config.json', 'generation_config.json', 'metadata.json',
+              weight, 'source.spm', 'target.spm', 'tokenizer_config.json',
+              'special_tokens_map.json', 'vocab.json', 'README.md',
+          ]
+          snapshot_download(repo_id=repo, local_dir='runtime/model', allow_patterns=allow)
+          card = getattr(info, 'card_data', None)
+          license_name = None
+          if card is not None:
+              license_name = getattr(card, 'license', None)
+              if license_name is None and isinstance(card, dict):
+                  license_name = card.get('license')
+          meta = {
+              'repo': repo,
+              'revision': info.sha,
+              'license': license_name or 'apache-2.0',
+              'weight': weight,
+              'files': sorted(p.name for p in Path('runtime/model').iterdir() if p.is_file()),
+              'batch_locales': [
+                  'pnb-Arab-PK','zu-ZA','ps-AF','arz-EG','jv-ID',
+                  'apc-Arab','bho-IN','ary-MA','arq-DZ','su-ID'
+              ],
+              'target_tokens': ['pnb','zul','pus','arz','jav','apc','bho','ary','arq','sun'],
+          }
+          Path('runtime/model/UPSTREAM_MODEL.json').write_text(
+              json.dumps(meta, indent=2, ensure_ascii=False) + '\n', encoding='utf-8'
+          )
+          PY
+      - name: Generate checksums
+        shell: bash
+        run: |
+          set -euxo pipefail
+          find runtime -type f -print0 | sort -z | xargs -0 sha256sum > runtime/SHA256SUMS.txt
+          du -sh runtime runtime/model runtime/wheels
+      - name: Upload reusable runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-seo-v4-batch09-runtime
+          path: runtime
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
