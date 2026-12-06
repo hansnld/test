@@ -1,0 +1,94 @@
+name: WINLUMA Unified04 split M2M runtime
+
+on:
+  push:
+    branches:
+      - winluma-unified04-016-025-20261206
+    paths:
+      - '.github/workflows/winluma-unified04-split-m2m-runtime.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  split-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Download verified M2M100 runtime
+        uses: actions/download-artifact@v4
+        with:
+          name: winluma-seo-v4-batch09-m2m100-int8
+          path: /tmp/runtime
+          github-token: ${{ github.token }}
+          repository: hansnld/test
+          run-id: 47470140331
+      - name: Verify and split model
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd /tmp/runtime
+          grep -v -E 'SHA256SUMS.txt$|/.cache/|/.gitattributes$' SHA256SUMS.txt | sed 's#  runtime/#  #' | sha256sum -c -
+          mkdir -p /tmp/split /tmp/metadata/model
+          split -b 70000000 -d -a 2 model/model.bin /tmp/split/model.bin.part-
+          find model -maxdepth 1 -type f ! -name model.bin -exec cp {} /tmp/metadata/model/ \;
+          cp SHA256SUMS.txt /tmp/metadata/
+          sha256sum /tmp/split/* > /tmp/metadata/PART_SHA256SUMS.txt
+          ls -lh /tmp/split /tmp/metadata/model
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified04-m2m-metadata
+          path: /tmp/metadata
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified04-m2m-part-00
+          path: /tmp/split/model.bin.part-00
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified04-m2m-part-01
+          path: /tmp/split/model.bin.part-01
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified04-m2m-part-02
+          path: /tmp/split/model.bin.part-02
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified04-m2m-part-03
+          path: /tmp/split/model.bin.part-03
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified04-m2m-part-04
+          path: /tmp/split/model.bin.part-04
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified04-m2m-part-05
+          path: /tmp/split/model.bin.part-05
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified04-m2m-part-06
+          path: /tmp/split/model.bin.part-06
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified04-m2m-part-07
+          path: /tmp/split/model.bin.part-07
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
