@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import base64, collections, gzip, json, re
+import base64, bz2, collections, json, re
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +28,16 @@ def load_payload()->dict[str,Any]:
     parts=sorted(ROOT.glob("payload.part*.b64"))
     if not parts: raise FileNotFoundError("No payload parts found")
     encoded="".join(p.read_text(encoding="ascii").strip() for p in parts)
-    return json.loads(gzip.decompress(base64.b64decode(encoded)).decode("utf-8"))
+    payload=json.loads(bz2.decompress(base64.b64decode(encoded)).decode("utf-8"))
+    compact=payload.pop("rows_compact",None)
+    if compact is not None:
+        expanded=[]
+        for item in compact:
+            row={"id":item[0],"english":item[1],"source_sha256":item[2],"protected":item[3] or {}}
+            if len(item)>4 and item[4]: row["priority_topic"]=item[4]
+            expanded.append(row)
+        payload["rows"]=expanded
+    return payload
 
 def collect_tokens(row:dict[str,Any],source:str)->list[str]:
     tokens=[]
