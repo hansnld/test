@@ -4,9 +4,47 @@ import argparse,json,os,time
 from pathlib import Path
 import common
 
+# These paraphrases retain every frozen value and binding while removing the
+# semantic ambiguities found during the owner review of languages 001-005.
 CLARIFIED={
 "dreams:en-operations:notification_appointment_reminder":
-"An agreed appointment is approaching. Sign in to check the scheduled appointment time and the latest details."
+"An agreed appointment is approaching. Sign in to check the scheduled appointment time and the latest details.",
+"dreams:en-operations:notification_fulfilment_confirmation":
+"The person helping has told us which item they delivered or which service they performed. Sign in to confirm the item you received or the service that took place, or tell the team if something went wrong.",
+"core.ach54.definition.a02":
+"From the header, open the biggest prize competition that you are currently eligible to enter.",
+"core.ach54.definition.a05":
+"Read the entry instructions for a prize competition that you are eligible to enter.",
+"core.ach54.reearn":
+"So far, you have sign-ins on {current} of the {required} distinct days required within the last {window} days. Sign in on a different day to earn this point again.",
+"core.ach54.sustained":
+"At every daily check in the run, the system must find sign-ins on at least 28 distinct days among the previous 30 days.",
+"v4.P33.section.03.paragraphs.03":
+"Some dreams start moving with one phone call. Others take weeks of searching and several people working together. We can continue searching for one person while we give a different, new dream its first chance.",
+"v4.C04.section.04.paragraphs.02":
+"Sometimes a product you discover here comes from a business close to home. If you run a business yourself, the Amsterdam business page explains how offering a product as a prize and running a creative competition can introduce your business to people who share your interests.",
+"core.today103.cash_bonus":
+"Your cash bonus for {date} gives you a {percentage}% share of an eligible cash prize you win. A cash prize you win in a qualifying birthday round or through a qualifying Mystery Prize selection can still pay 100%.",
+"core.reward54.birthday_help":
+"These birthday offers match your account and have stock available. Each participating campaign can issue you only one coupon in each birthday year, while supplies last. Actual prizes have their own entry and judging rules.",
+"core.public.game.reveal_title":
+"Discover your result by revealing one prize at a time.",
+"v4.E01.section.02.paragraphs.02":
+"Your weekly cash bonus depends on your score when you earn it. Below 50 achievement points, DOUBLE doubles your usual cash percentage for the next result date shown in your account. At 50 points or more, FULL CLAIM gives you 100% for that next result date. If you win an eligible cash prize in the result round released on your confirmed birthday, it also pays 100%.",
+"v4.P24.section.01.paragraphs.02":
+"While the reward is active, you can choose twice as many base prizes as usual. Five base choices become ten, and ten become twenty. You can try for another favourite while your friend starts choosing prizes of their own.",
+"v4.P22.h1":
+"An eligible cash prize you win in your birthday round is worth 100%.",
+"v4.P22.section.01.paragraphs.01":
+"Celebrate by receiving 100% of an eligible cash prize you win in the result round released on your confirmed birthday, using the time zone on your account. Your usual achievement percentage can take the day off.",
+"v4.P25.dek":
+"There is room for a surprise in your next round. A Mystery Prize gives you its own extra choice. When the result arrives, you will discover which prize you were playing for and whether you won it. A cash prize you win through that Mystery choice pays 100%.",
+"v4.C04.faq.01.answer":
+"Look at WINLUMA’s current prize listings or the linked Uitmail promotions. Each listing tells you what you can win, the complete period during which the campaign runs, and how to enter.",
+"v4.C07.section.05.paragraphs.01":
+"Compare the three options for your project. What would it take to borrow or hire the tool, reserve a workspace in a workshop, or try an introductory session?",
+"v4.P02.section.03.paragraphs.02":
+"If you encounter a product that is unfamiliar to you, think about who would use it, what it makes easier, or what it lets someone do for the first time. Use the detail that interests you in your response. Submit it for that brief, then see how the published judging process works.",
 }
 
 class Engine:
@@ -101,15 +139,16 @@ def main():
         records.append({"id":row["id"],"locale":args.locale,"source_sha256":row["source_sha256"],
             "target":target.strip(),"status":"draft","note":note})
     errors=common.validate_six_field(payload,args.locale,records)
-    if errors:raise RuntimeError("\\n".join(errors[:20]))
+    if errors:raise RuntimeError("\n".join(errors[:20]))
     out=args.output_root/args.locale
     common.write_records(out/"translations.jsonl",records)
     qa={"locale":args.locale,"rows":len(records),"reused_exact_prior_rows":reused,
         "rejected_prior_rows":rejected,"preserved_nontranslatable_rows":preserved,
         "unique_model_jobs":len(jobs),"marker_retries":retries,"segmented_fallbacks":fallbacks,
-        "source_identical_documented":identical,"elapsed_seconds":round(time.time()-started,2),
+        "source_identical_documented":identical,"meaning_clarifications":len(CLARIFIED),
+        "elapsed_seconds":round(time.time()-started,2),
         "engine":"facebook/m2m100_418M CTranslate2 int8 beam 2",
-        "meaning_review":"pending Qwen contextual review"}
+        "meaning_review":"meaning-sensitive source disambiguation applied; contextual review required before release"}
     (out/"qa.json").write_text(json.dumps(qa,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(qa,ensure_ascii=False))
 if __name__=="__main__":main()
