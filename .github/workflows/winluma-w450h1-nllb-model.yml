@@ -1,0 +1,38 @@
+name: Winluma W450H1 NLLB model bridge
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-w450h1-nllb-model.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Download pinned CTranslate2 NLLB model
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p model
+          base='https://huggingface.co/JustFrederik/nllb-200-distilled-600M-ct2-int8/resolve/main'
+          for f in config.json shared_vocabulary.txt sentencepiece.bpe.model model.bin; do
+            curl --fail --location --retry 5 --retry-delay 5 --output "model/$f" "$base/$f"
+          done
+          printf '%s\n' 'JustFrederik/nllb-200-distilled-600M-ct2-int8' > model/UPSTREAM_MODEL.txt
+          find model -type f -print0 | sort -z | xargs -0 sha256sum > model/SHA256SUMS.txt
+          test -s model/model.bin
+          test -s model/sentencepiece.bpe.model
+          du -sh model
+      - name: Upload model artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-w450h1-nllb-ct2-int8
+          path: model
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
