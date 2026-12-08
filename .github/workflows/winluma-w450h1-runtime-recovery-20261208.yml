@@ -1,0 +1,35 @@
+name: Winluma W450H1 Runtime Recovery 20261208
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-w450h1-runtime-recovery-20261208.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Download offline CTranslate2 runtime wheels
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install --upgrade pip
+          mkdir -p wheels
+          python -m pip download --only-binary=:all: --dest wheels \
+            'ctranslate2==4.9.1'
+          find wheels -type f -print0 | sort -z | xargs -0 sha256sum > wheels/SHA256SUMS.txt
+      - name: Upload runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: winluma-w450h1-ct2-runtime-py313
+          path: wheels
+          retention-days: 1
+          if-no-files-found: error
