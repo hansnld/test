@@ -23,6 +23,7 @@ jobs:
           HF_HUB_DISABLE_XET: '1'
         run: |
           set -euxo pipefail
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
           python -m pip install 'ctranslate2==4.9.2' 'transformers<5' sentencepiece sacremoses
           ct2-transformers-converter \
             --model Helsinki-NLP/opus-mt-en-gem \
