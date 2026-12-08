@@ -1,0 +1,72 @@
+name: Winluma W450H1 pair-model probe
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-w450h1-pair-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Probe exact Helsinki OPUS model IDs
+        shell: bash
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        run: |
+          python -m pip install 'huggingface_hub==0.36.0'
+          python - <<'PY'
+          import json
+          from huggingface_hub import model_info
+          pairs={
+            'fil-PH':['opus-mt-en-tl','opus-mt-tl-en'],
+            'fr':['opus-mt-en-fr','opus-mt-fr-en'],
+            'fy-NL':['opus-mt-en-gem','opus-mt-NORTH_EU-NORTH_EU'],
+            'ga-IE':['opus-mt-en-ga','opus-mt-ga-en'],
+            'gl-ES':['opus-mt-en-gl','opus-mt-gl-en'],
+            'ha-NG':['opus-mt-en-ha','opus-mt-ha-en'],
+            'he-IL':['opus-mt-en-he','opus-mt-he-en'],
+            'hi-IN':['opus-mt-en-hi','opus-mt-hi-en'],
+            'hr-HR':['opus-mt-en-hr','opus-mt-hr-en'],
+            'ht-HT':['opus-mt-en-ht','opus-mt-ht-en'],
+            'hu-HU':['opus-mt-en-hu','opus-mt-hu-en'],
+            'hy-AM':['opus-mt-en-hy','opus-mt-hy-en'],
+            'id-ID':['opus-mt-en-id','opus-mt-id-en'],
+            'ig-NG':['opus-mt-en-ig','opus-mt-ig-en'],
+            'is-IS':['opus-mt-en-is','opus-mt-is-en'],
+            'it-IT':['opus-mt-en-it','opus-mt-it-en'],
+            'ja-JP':['opus-mt-en-jap','opus-mt-jap-en'],
+            'jv-ID':['opus-mt-en-jv','opus-mt-jv-en'],
+            'ka-GE':['opus-mt-en-ka','opus-mt-ka-en'],
+            'kk-KZ':['opus-mt-en-kk','opus-mt-kk-en'],
+            'km-KH':['opus-mt-en-khm','opus-mt-khm-en'],
+            'kmr-Latn':['opus-mt-en-kmr','opus-mt-kmr-en'],
+            'ko-KR':['opus-mt-tc-big-en-ko','opus-mt-ko-en'],
+            'lb-LU':['opus-mt-en-lb','opus-mt-lb-en'],
+          }
+          out={}
+          for loc,ids in pairs.items():
+            out[loc]=[]
+            for short in ids:
+              mid='Helsinki-NLP/'+short
+              try:
+                x=model_info(mid)
+                out[loc].append({'id':mid,'exists':True,'license':(x.card_data or {}).get('license') if isinstance(x.card_data,dict) else getattr(x.card_data,'license',None),'pipeline_tag':x.pipeline_tag,'downloads':x.downloads,'sha':x.sha})
+              except Exception as e:
+                out[loc].append({'id':mid,'exists':False,'error':str(e)})
+          open('w450h1-pair-model-probe.json','w',encoding='utf-8').write(json.dumps(out,ensure_ascii=False,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: w450h1-pair-model-probe
+          path: w450h1-pair-model-probe.json
+          retention-days: 1
+          if-no-files-found: error
