@@ -1,0 +1,43 @@
+name: Winluma W450H1 Round3 tc-big probe
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-w450h1-round3-tcbig-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install 'huggingface_hub==0.36.0'
+          python - <<'PY'
+          import json
+          from huggingface_hub import model_info
+          codes={
+            'lo-LA':['lo','lao'],'lt-LT':['lt','lit'],'lv-LV':['lv','lav'],'mai-IN':['mai'],'mk-MK':['mk','mkd'],
+            'mn-MN':['mn','mon'],'ms-MY':['ms','msa'],'mt-MT':['mt','mlt'],'my-MM':['my','mya'],'nb-NO':['nb','no','nor'],
+            'ne-NP':['ne','nep'],'or-IN':['or','ori'],'pa-Guru-IN':['pa','pan'],'pap-AW':['pap'],'pcm-NG':['pcm'],
+            'pl-PL':['pl','pol'],'pnb-Arab-PK':['pnb'],'ps-AF':['ps','pus'],'pt':['pt','por'],'ro-RO':['ro','ron'],
+            'ru-RU':['ru','rus'],'sd-Arab-PK':['sd','snd']}
+          out={}
+          for loc,cc in codes.items():
+            rec=[]
+            for c in cc:
+              for repo in [f'Helsinki-NLP/opus-mt-tc-big-en-{c}',f'Helsinki-NLP/opus-mt-tc-big-{c}-en']:
+                try:
+                  i=model_info(repo); rec.append({'repo':repo,'sha':i.sha,'tags':i.tags[:15] if i.tags else []})
+                except Exception as e: rec.append({'repo':repo,'error':str(e)[:200]})
+            out[loc]=rec
+          open('round3-tcbig-probe.json','w').write(json.dumps(out,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: w450h1-round3-tcbig-probe
+          path: round3-tcbig-probe.json
+          retention-days: 1
