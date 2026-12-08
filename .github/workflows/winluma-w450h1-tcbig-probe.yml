@@ -1,0 +1,47 @@
+name: Winluma W450H1 tc-big pair probe
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-w450h1-tcbig-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Probe maintained and family OPUS models
+        shell: bash
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        run: |
+          python -m pip install 'huggingface_hub==0.36.0'
+          python - <<'PY'
+          import json
+          from huggingface_hub import model_info
+          ids=[]
+          for code in ['he','hr','jv','ka','kk','khm','kmr','lb']:
+            ids += [f'opus-mt-tc-big-en-{code}',f'opus-mt-tc-big-{code}-en']
+          ids += ['opus-mt-en-zle','opus-mt-zle-en','opus-mt-en-map','opus-mt-map-en','opus-mt-en-ine','opus-mt-ine-en','opus-mt-en-urj','opus-mt-urj-en','opus-mt-en-gmw','opus-mt-gmw-en']
+          out=[]
+          for short in ids:
+            mid='Helsinki-NLP/'+short
+            try:
+              x=model_info(mid); card=x.card_data
+              lic=(card or {}).get('license') if isinstance(card,dict) else getattr(card,'license',None)
+              out.append({'id':mid,'exists':True,'license':lic,'downloads':x.downloads,'sha':x.sha})
+            except Exception as e: out.append({'id':mid,'exists':False,'error':str(e)})
+          open('w450h1-tcbig-probe.json','w').write(json.dumps(out,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: w450h1-tcbig-probe
+          path: w450h1-tcbig-probe.json
+          retention-days: 1
