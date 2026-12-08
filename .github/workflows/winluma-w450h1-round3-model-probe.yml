@@ -1,0 +1,70 @@
+name: Winluma W450H1 Round3 model probe
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-w450h1-round3-model-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Probe candidate models
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        run: |
+          python -m pip install 'huggingface_hub==0.36.0'
+          python - <<'PY'
+          import json
+          from huggingface_hub import model_info
+          C = {
+            'lo-LA':(['Helsinki-NLP/opus-mt-en-lo','Helsinki-NLP/opus-mt-en-lao','Helsinki-NLP/opus-mt-en-mul'],['Helsinki-NLP/opus-mt-lo-en','Helsinki-NLP/opus-mt-lao-en','Helsinki-NLP/opus-mt-mul-en']),
+            'lt-LT':(['Helsinki-NLP/opus-mt-en-lt'],['Helsinki-NLP/opus-mt-lt-en']),
+            'lv-LV':(['Helsinki-NLP/opus-mt-en-lv'],['Helsinki-NLP/opus-mt-lv-en']),
+            'mai-IN':(['Helsinki-NLP/opus-mt-en-mai','Helsinki-NLP/opus-mt-en-inc'],['Helsinki-NLP/opus-mt-mai-en','Helsinki-NLP/opus-mt-inc-en']),
+            'mk-MK':(['Helsinki-NLP/opus-mt-en-mk'],['Helsinki-NLP/opus-mt-mk-en']),
+            'mn-MN':(['Helsinki-NLP/opus-mt-en-mn'],['Helsinki-NLP/opus-mt-mn-en']),
+            'ms-MY':(['Helsinki-NLP/opus-mt-en-ms','Helsinki-NLP/opus-mt-en-mul'],['Helsinki-NLP/opus-mt-ms-en','Helsinki-NLP/opus-mt-mul-en']),
+            'mt-MT':(['Helsinki-NLP/opus-mt-en-mt'],['Helsinki-NLP/opus-mt-mt-en']),
+            'my-MM':(['Helsinki-NLP/opus-mt-en-my','Helsinki-NLP/opus-mt-en-mya','Helsinki-NLP/opus-mt-en-mul'],['Helsinki-NLP/opus-mt-my-en','Helsinki-NLP/opus-mt-mya-en','Helsinki-NLP/opus-mt-mul-en']),
+            'nan-TW':(['Helsinki-NLP/opus-mt-en-nan','Helsinki-NLP/opus-mt-en-zh'],['Helsinki-NLP/opus-mt-nan-en','Helsinki-NLP/opus-mt-zh-en']),
+            'nb-NO':(['Helsinki-NLP/opus-mt-en-nb','Helsinki-NLP/opus-mt-en-no','Helsinki-NLP/opus-mt-en-gmq'],['Helsinki-NLP/opus-mt-nb-en','Helsinki-NLP/opus-mt-no-en','Helsinki-NLP/opus-mt-gmq-en']),
+            'ne-NP':(['Helsinki-NLP/opus-mt-en-ne'],['Helsinki-NLP/opus-mt-ne-en']),
+            'or-IN':(['Helsinki-NLP/opus-mt-en-or','Helsinki-NLP/opus-mt-en-ori','Helsinki-NLP/opus-mt-en-inc'],['Helsinki-NLP/opus-mt-or-en','Helsinki-NLP/opus-mt-ori-en','Helsinki-NLP/opus-mt-inc-en']),
+            'pa-Guru-IN':(['Helsinki-NLP/opus-mt-en-pa','Helsinki-NLP/opus-mt-en-pan','Helsinki-NLP/opus-mt-en-inc'],['Helsinki-NLP/opus-mt-pa-en','Helsinki-NLP/opus-mt-pan-en','Helsinki-NLP/opus-mt-inc-en']),
+            'pap-AW':(['Helsinki-NLP/opus-mt-en-pap','Helsinki-NLP/opus-mt-en-mul'],['Helsinki-NLP/opus-mt-pap-en','Helsinki-NLP/opus-mt-mul-en']),
+            'pcm-NG':(['Helsinki-NLP/opus-mt-en-pcm','Helsinki-NLP/opus-mt-en-mul'],['Helsinki-NLP/opus-mt-pcm-en','Helsinki-NLP/opus-mt-mul-en']),
+            'pl-PL':(['Helsinki-NLP/opus-mt-en-pl'],['Helsinki-NLP/opus-mt-pl-en']),
+            'pnb-Arab-PK':(['Helsinki-NLP/opus-mt-en-pnb','Helsinki-NLP/opus-mt-en-ur'],['Helsinki-NLP/opus-mt-pnb-en','Helsinki-NLP/opus-mt-ur-en']),
+            'ps-AF':(['Helsinki-NLP/opus-mt-en-ps'],['Helsinki-NLP/opus-mt-ps-en']),
+            'pt-BR':(['Helsinki-NLP/opus-mt-en-pt'],['Helsinki-NLP/opus-mt-pt-en']),
+            'pt-PT':(['Helsinki-NLP/opus-mt-en-pt'],['Helsinki-NLP/opus-mt-pt-en']),
+            'ro-RO':(['Helsinki-NLP/opus-mt-en-ro'],['Helsinki-NLP/opus-mt-ro-en']),
+            'ru-RU':(['Helsinki-NLP/opus-mt-en-ru'],['Helsinki-NLP/opus-mt-ru-en']),
+            'sd-Arab-PK':(['Helsinki-NLP/opus-mt-en-sd','Helsinki-NLP/opus-mt-en-snd','Helsinki-NLP/opus-mt-en-ur'],['Helsinki-NLP/opus-mt-sd-en','Helsinki-NLP/opus-mt-snd-en','Helsinki-NLP/opus-mt-ur-en']),
+          }
+          out={}
+          for loc,(fw,rv) in C.items():
+            rec={}
+            for direction,cands in [('forward',fw),('reverse',rv)]:
+              found=[]
+              for repo in cands:
+                try:
+                  info=model_info(repo)
+                  found.append({'repo':repo,'sha':info.sha,'private':info.private,'gated':getattr(info,'gated',False),'tags':info.tags[:20] if info.tags else []})
+                except Exception as e:
+                  found.append({'repo':repo,'error':str(e)[:300]})
+              rec[direction]=found
+            out[loc]=rec
+          open('round3-model-probe.json','w',encoding='utf-8').write(json.dumps(out,ensure_ascii=False,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: w450h1-round3-model-probe
+          path: round3-model-probe.json
+          retention-days: 1
