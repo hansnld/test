@@ -1,0 +1,147 @@
+name: Winluma W450H1 Minority Full 20261208
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-w450h1-minority-full-20261208.yml'
+      - 'winluma_w450h1/runtime/translate_hf_seq2seq.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        include:
+          - id: fy-NL
+            locale: fy-NL
+            model: Helsinki-NLP/opus-mt-en-mul
+            script: latin
+            prefixes: '>>fry<< '
+            batch: 16
+            beams: 2
+          - id: pnb-Arab-PK
+            locale: pnb-Arab-PK
+            model: Helsinki-NLP/opus-mt-en-mul
+            script: arabic
+            prefixes: '>>pnb<< '
+            batch: 16
+            beams: 2
+          - id: hak-TW
+            locale: hak-TW
+            model: Helsinki-NLP/opus-mt-en-zh
+            script: cjk
+            prefixes: '>>hak_Hani<< |||>>hak<< |||>>cmn_Hant<< '
+            batch: 16
+            beams: 2
+          - id: nan-TW
+            locale: nan-TW
+            model: Helsinki-NLP/opus-mt-en-zh
+            script: cjk
+            prefixes: '>>nan<< '
+            batch: 16
+            beams: 2
+          - id: wuu-CN
+            locale: wuu-CN
+            model: Helsinki-NLP/opus-mt-en-zh
+            script: cjk
+            prefixes: '>>wuu<< '
+            batch: 16
+            beams: 2
+          - id: pcm-NG
+            locale: pcm-NG
+            model: NITHUB-AI/marian-mt-bbc-en-pcm
+            script: latin
+            prefixes: ''
+            batch: 16
+            beams: 2
+          - id: dv-MV
+            locale: dv-MV
+            model: alakxender/mt5-base-dv-en-md
+            script: thaana
+            prefixes: '2dv'
+            batch: 8
+            beams: 3
+          - id: skr-Arab-PK-a
+            locale: skr-Arab-PK
+            model: themohal/saraiki-english-translation-mt5
+            script: arabic
+            prefixes: 'translate English to Saraiki: |||English to Saraiki: |||2skr|||'
+            batch: 8
+            beams: 3
+          - id: skr-Arab-PK-b
+            locale: skr-Arab-PK
+            model: shaikhsalman/zabaanai-pakistan-multilingual
+            script: arabic
+            prefixes: 'translate English to Saraiki: |||translate English to Punjabi: |||translate English to Urdu: '
+            batch: 8
+            beams: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Reconstruct and verify source set
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cat winluma_w450h1/runtime/sources_min.part{00,01,02,03,04} > /tmp/sources.b64
+          base64 --decode /tmp/sources.b64 | gzip -dc > /tmp/w450h1_sources.json
+          echo 'fb77dfdb0e7be8a81d9bd9a3ab46deb811cf2e9285e2d20dbed5540cc87fd14e  /tmp/w450h1_sources.json' | sha256sum -c -
+
+      - name: Install inference runtime
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install --disable-pip-version-check --no-input --index-url https://download.pytorch.org/whl/cpu torch
+          python -m pip install --disable-pip-version-check --no-input 'transformers<5' sentencepiece sacremoses accelerate safetensors
+
+      - name: Translate locale
+        shell: bash
+        env:
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          TOKENIZERS_PARALLELISM: 'false'
+          LOCALE: ${{ matrix.locale }}
+          MODEL: ${{ matrix.model }}
+          SCRIPT: ${{ matrix.script }}
+          PREFIXES: ${{ matrix.prefixes }}
+          BATCH: ${{ matrix.batch }}
+          BEAMS: ${{ matrix.beams }}
+          OUT_ID: ${{ matrix.id }}
+        run: |
+          set -euxo pipefail
+          mkdir -p /tmp/results
+          python winluma_w450h1/runtime/translate_hf_seq2seq.py \
+            --sources /tmp/w450h1_sources.json \
+            --model "$MODEL" \
+            --locale "$LOCALE" \
+            --script "$SCRIPT" \
+            --prefix-candidates "$PREFIXES" \
+            --batch-size "$BATCH" \
+            --beams "$BEAMS" \
+            --max-new-tokens 180 \
+            --output "/tmp/results/${OUT_ID}.json"
+          python - <<'PY'
+          import glob,json,os
+          p=glob.glob('/tmp/results/*.json')[0]
+          d=json.load(open(p,encoding='utf-8'))
+          assert len(d['records'])==1055
+          assert all(r['target'].strip() for r in d['records'])
+          assert not d['protected_token_failures'], len(d['protected_token_failures'])
+          print({k:d[k] for k in ('locale','model','prefix','source_count','identical_count','script_mean','elapsed_seconds')})
+          PY
+
+      - name: Upload result
+        uses: actions/upload-artifact@v4
+        with:
+          name: w450h1-minority-${{ matrix.id }}
+          path: /tmp/results/*.json
+          retention-days: 1
+          if-no-files-found: error
