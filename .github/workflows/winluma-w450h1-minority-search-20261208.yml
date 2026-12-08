@@ -1,0 +1,57 @@
+name: Winluma W450H1 Minority Model Search 20261208
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-w450h1-minority-search-20261208.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Search Hugging Face public model index
+        shell: bash
+        run: |
+          cat > /tmp/search.py <<'PY'
+          import json, urllib.parse, urllib.request
+          queries = [
+            'translation en dv', 'translation en div', 'translation dhivehi',
+            'translation en pcm', 'translation nigerian pidgin',
+            'translation en pnb', 'translation shahmukhi punjabi',
+            'translation en skr', 'translation saraiki',
+            'translation en hak', 'translation hakka',
+            'translation en nan', 'translation hokkien',
+            'translation en wuu', 'translation wu chinese'
+          ]
+          out = {}
+          for q in queries:
+              url='https://huggingface.co/api/models?' + urllib.parse.urlencode({'search':q,'limit':100,'full':'true'})
+              req=urllib.request.Request(url,headers={'User-Agent':'winluma-model-recovery/1.0'})
+              try:
+                  with urllib.request.urlopen(req,timeout=60) as r: data=json.load(r)
+                  out[q]=[{
+                    'id':x.get('id'), 'pipeline_tag':x.get('pipeline_tag'),
+                    'tags':x.get('tags',[]), 'downloads':x.get('downloads'),
+                    'likes':x.get('likes'), 'private':x.get('private'),
+                    'gated':x.get('gated'), 'sha':x.get('sha')
+                  } for x in data]
+              except Exception as e:
+                  out[q]={'error':repr(e)}
+          with open('minority-model-search.json','w',encoding='utf-8') as f:
+              json.dump(out,f,ensure_ascii=False,indent=2)
+          PY
+          python /tmp/search.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winluma-w450h1-minority-model-search
+          path: minority-model-search.json
+          retention-days: 1
+          if-no-files-found: error
