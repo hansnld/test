@@ -1,0 +1,65 @@
+name: Winluma W450H1 minority model probe
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-w450h1-model-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Search Hugging Face translation models
+        shell: bash
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        run: |
+          python -m pip install 'huggingface_hub==0.36.0'
+          python - <<'PY'
+          import json
+          from huggingface_hub import HfApi, model_info
+          api=HfApi()
+          queries={
+            'fy':['Helsinki-NLP/opus-mt-en-fy','Helsinki-NLP/opus-mt-en-fry','English Frisian translation','West Frisian translation'],
+            'hak':['Helsinki-NLP/opus-mt-en-hak','Hakka translation','English Hakka translation','Hakka Chinese translation'],
+          }
+          out={}
+          for key, items in queries.items():
+            found=[]
+            for q in items:
+              if '/' in q and ' ' not in q:
+                try:
+                  info=model_info(q)
+                  found.append({'query':q,'id':info.id,'pipeline_tag':info.pipeline_tag,'downloads':info.downloads,'tags':info.tags,'siblings':[s.rfilename for s in info.siblings]})
+                except Exception as exc:
+                  found.append({'query':q,'error':str(exc)})
+              else:
+                try:
+                  for m in api.list_models(search=q, filter='translation', sort='downloads', direction=-1, limit=20):
+                    found.append({'query':q,'id':m.id,'pipeline_tag':m.pipeline_tag,'downloads':m.downloads,'tags':m.tags})
+                except Exception as exc:
+                  found.append({'query':q,'error':str(exc)})
+            # de-duplicate IDs, retain explicit failures
+            seen=set(); clean=[]
+            for x in found:
+              ident=x.get('id')
+              if ident and ident in seen: continue
+              if ident: seen.add(ident)
+              clean.append(x)
+            out[key]=clean
+          open('w450h1-minority-model-probe.json','w',encoding='utf-8').write(json.dumps(out,ensure_ascii=False,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: w450h1-minority-model-probe
+          path: w450h1-minority-model-probe.json
+          retention-days: 1
+          if-no-files-found: error
