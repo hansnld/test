@@ -1,0 +1,66 @@
+name: Winluma W450H1 Round3 direct models
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-w450h1-round3-direct-models.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  convert:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - locale: mk-MK
+            forward: Helsinki-NLP/opus-mt-en-mk
+            reverse: Helsinki-NLP/opus-mt-mk-en
+          - locale: mt-MT
+            forward: Helsinki-NLP/opus-mt-en-mt
+            reverse: Helsinki-NLP/opus-mt-mt-en
+          - locale: pap-AW
+            forward: Helsinki-NLP/opus-mt-en-pap
+            reverse: Helsinki-NLP/opus-mt-pap-en
+          - locale: ro-RO
+            forward: Helsinki-NLP/opus-mt-en-ro
+            reverse: Helsinki-NLP/opus-mt-roa-en
+          - locale: ru-RU
+            forward: Helsinki-NLP/opus-mt-en-ru
+            reverse: Helsinki-NLP/opus-mt-ru-en
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Convert forward and reverse models
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          FORWARD: ${{ matrix.forward }}
+          REVERSE: ${{ matrix.reverse }}
+          LOCALE: ${{ matrix.locale }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install 'torch==2.9.1' 'ctranslate2==4.9.2' 'transformers<5' sentencepiece sacremoses
+          for direction in forward reverse; do
+            if [ "$direction" = forward ]; then repo="$FORWARD"; else repo="$REVERSE"; fi
+            ct2-transformers-converter --model "$repo" --output_dir "$direction" --quantization int8 \
+              --copy_files source.spm target.spm vocab.json tokenizer_config.json generation_config.json
+            printf '%s\n' "$repo" > "$direction/UPSTREAM_MODEL.txt"
+            find "$direction" -type f -print0 | sort -z | xargs -0 sha256sum > "$direction/SHA256SUMS.txt"
+          done
+          printf '%s\n' "$LOCALE" > LOCALE.txt
+          printf '%s\n' 'Apache-2.0' > LICENSES.txt
+          du -sh forward reverse
+      - uses: actions/upload-artifact@v4
+        with:
+          name: w450h1-round3-pair-${{ matrix.locale }}
+          path: |
+            forward
+            reverse
+            LOCALE.txt
+            LICENSES.txt
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
