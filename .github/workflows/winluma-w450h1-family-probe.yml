@@ -1,0 +1,46 @@
+name: Winluma W450H1 language-family probe
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-w450h1-family-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Probe family models for missing exact pairs
+        shell: bash
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        run: |
+          python -m pip install 'huggingface_hub==0.36.0'
+          python - <<'PY'
+          import json
+          from huggingface_hub import model_info
+          families=['zls','map','cau','trk','aav','ira','iir','gmw','mul']
+          ids=[]
+          for fam in families: ids += [f'opus-mt-en-{fam}',f'opus-mt-{fam}-en']
+          out=[]
+          for short in ids:
+            mid='Helsinki-NLP/'+short
+            try:
+              x=model_info(mid); card=x.card_data
+              lic=(card or {}).get('license') if isinstance(card,dict) else getattr(card,'license',None)
+              out.append({'id':mid,'exists':True,'license':lic,'downloads':x.downloads,'sha':x.sha,'siblings':[s.rfilename for s in x.siblings]})
+            except Exception as e: out.append({'id':mid,'exists':False,'error':str(e)})
+          open('w450h1-family-probe.json','w').write(json.dumps(out,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: w450h1-family-probe
+          path: w450h1-family-probe.json
+          retention-days: 1
