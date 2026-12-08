@@ -1,0 +1,36 @@
+name: Winluma W450H1 M2M100 model bridge
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-w450h1-m2m100-model.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Download MIT-licensed M2M100 CTranslate2 model
+        shell: bash
+        run: |
+          set -euxo pipefail
+          curl --fail --location --retry 5 --retry-delay 5 \
+            --output M2M-100_418m_parameter_model_ct2.zip \
+            https://github.com/ymoslem/DesktopTranslator/releases/download/v0.2.1/M2M-100_418m_parameter_model_ct2.zip
+          sha256sum M2M-100_418m_parameter_model_ct2.zip > M2M100_SHA256.txt
+          printf '%s\n' 'facebook/m2m100_418M' > UPSTREAM_MODEL.txt
+          printf '%s\n' 'MIT' > LICENSE_ID.txt
+          ls -lh M2M-100_418m_parameter_model_ct2.zip
+          unzip -t M2M-100_418m_parameter_model_ct2.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winluma-w450h1-m2m100-ct2
+          path: |
+            M2M-100_418m_parameter_model_ct2.zip
+            M2M100_SHA256.txt
+            UPSTREAM_MODEL.txt
+            LICENSE_ID.txt
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
