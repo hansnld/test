@@ -1,0 +1,180 @@
+name: Winluma W450H1 NLLB Full 20261208
+
+on:
+  push:
+    paths:
+      - '.github/workflows/winluma-w450h1-nllb-full-20261208.yml'
+      - 'winluma_w450h1/runtime/**'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include:
+          - id: s00
+            shard: 'af-ZA:afr_Latn,ak-GH:aka_Latn,am-ET:amh_Ethi,as-IN:asm_Beng'
+          - id: s01
+            shard: 'az-AZ:azj_Latn,bg-BG:bul_Cyrl,bho-IN:bho_Deva,bn-BD:ben_Beng'
+          - id: s02
+            shard: 'bs-BA:bos_Latn,ca-AD:cat_Latn,ceb-PH:ceb_Latn,ckb-Arab:ckb_Arab'
+          - id: s03
+            shard: 'cs-CZ:ces_Latn,cy-GB:cym_Latn,da-DK:dan_Latn,de-DE:deu_Latn'
+          - id: s04
+            shard: 'dz-BT:dzo_Tibt,el-GR:ell_Grek,es-419:spa_Latn,es-ES:spa_Latn'
+          - id: s05
+            shard: 'et-EE:est_Latn,eu-ES:eus_Latn,fa-IR:pes_Arab,fi-FI:fin_Latn'
+          - id: s06
+            shard: 'fil-PH:tgl_Latn,fr:fra_Latn,ga-IE:gle_Latn,gl-ES:glg_Latn'
+          - id: s07
+            shard: 'ha-NG:hau_Latn,he-IL:heb_Hebr,hi-IN:hin_Deva,hr-HR:hrv_Latn'
+          - id: s08
+            shard: 'ht-HT:hat_Latn,hu-HU:hun_Latn,hy-AM:hye_Armn,id-ID:ind_Latn'
+          - id: s09
+            shard: 'ig-NG:ibo_Latn,is-IS:isl_Latn,it-IT:ita_Latn,ja-JP:jpn_Jpan'
+          - id: s10
+            shard: 'jv-ID:jav_Latn,ka-GE:kat_Geor,kk-KZ:kaz_Cyrl,km-KH:khm_Khmr'
+          - id: s11
+            shard: 'kmr-Latn:kmr_Latn,ko-KR:kor_Hang,lb-LU:ltz_Latn,lo-LA:lao_Laoo'
+          - id: s12
+            shard: 'lt-LT:lit_Latn,lv-LV:lvs_Latn,mai-IN:mai_Deva,mk-MK:mkd_Cyrl'
+          - id: s13
+            shard: 'mn-MN:khk_Cyrl,ms-MY:zsm_Latn,mt-MT:mlt_Latn,my-MM:mya_Mymr'
+          - id: s14
+            shard: 'nb-NO:nob_Latn,ne-NP:npi_Deva,or-IN:ory_Orya,pa-Guru-IN:pan_Guru'
+          - id: s15
+            shard: 'pap-AW:pap_Latn,pl-PL:pol_Latn,ps-AF:pbt_Arab,pt-BR:por_Latn'
+          - id: s16
+            shard: 'pt-PT:por_Latn,ro-RO:ron_Latn,ru-RU:rus_Cyrl,sd-Arab-PK:snd_Arab'
+          - id: s17
+            shard: 'si-LK:sin_Sinh,sk-SK:slk_Latn,sl-SI:slv_Latn,sq-AL:als_Latn'
+          - id: s18
+            shard: 'sr-RS:srp_Cyrl,su-ID:sun_Latn,sv-SE:swe_Latn,sw-TZ:swh_Latn'
+          - id: s19
+            shard: 'ta-LK:tam_Taml,tg-TJ:tgk_Cyrl,th-TH:tha_Thai,tk-TM:tuk_Latn'
+          - id: s20
+            shard: 'tr-TR:tur_Latn,ug-Arab-CN:uig_Arab,uk-UA:ukr_Cyrl,ur-PK:urd_Arab'
+          - id: s21
+            shard: 'uz-UZ:uzn_Latn,vi-VN:vie_Latn,xh-ZA:xho_Latn,yo-NG:yor_Latn'
+          - id: s22
+            shard: 'yue-Hant-HK:yue_Hant,zh-CN:zho_Hans,zh-TW:zho_Hant,zu-ZA:zul_Latn'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Reconstruct and verify W450H1 source set
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cat winluma_w450h1/runtime/sources_min.part{00,01,02,03,04} > /tmp/sources.b64
+          base64 --decode /tmp/sources.b64 | gzip -dc > /tmp/w450h1_sources.json
+          echo 'fb77dfdb0e7be8a81d9bd9a3ab46deb811cf2e9285e2d20dbed5540cc87fd14e  /tmp/w450h1_sources.json' | sha256sum -c -
+          python - <<'PY'
+          import json
+          rows=json.load(open('/tmp/w450h1_sources.json',encoding='utf-8'))
+          assert len(rows)==1055
+          assert len({r['i'] for r in rows})==1055
+          assert all(set(r)=={'i','e'} for r in rows)
+          print({'source_rows':len(rows),'unique_english':len({r['e'] for r in rows})})
+          PY
+
+      - name: Download verified NLLB CTranslate2 model
+        uses: actions/download-artifact@v4
+        with:
+          name: winluma-w450h1-nllb-ct2-int8
+          path: /tmp/nllb_download
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: hansnld/test
+          run-id: 47972570678
+
+      - name: Install runtime and translate shard
+        shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euxo pipefail
+          python -m pip install --disable-pip-version-check --no-input 'ctranslate2==4.9.1' 'sentencepiece==0.2.1'
+          MODEL_BIN=$(find /tmp/nllb_download -type f -name model.bin -print -quit)
+          test -n "$MODEL_BIN"
+          MODEL_DIR=$(dirname "$MODEL_BIN")
+          echo 'ed1beaf75134de7505315a5223162f56acff397eff6b50638a500d3936fe707b  '"$MODEL_BIN" | sha256sum -c -
+          mkdir -p /tmp/results
+          python winluma_w450h1/runtime/translate_nllb.py \
+            --sources /tmp/w450h1_sources.json \
+            --model "$MODEL_DIR" \
+            --shard "$SHARD" \
+            --output /tmp/results
+          python - <<'PY'
+          import json,glob,os
+          files=sorted(glob.glob('/tmp/results/*.json'))
+          assert len(files)==4
+          for f in files:
+              p=json.load(open(f,encoding='utf-8'))
+              assert p['source_count']==1055 and len(p['records'])==1055
+              assert all(r['target'].strip() for r in p['records'])
+          print({'result_files':[os.path.basename(f) for f in files]})
+          PY
+
+      - name: Upload shard results
+        uses: actions/upload-artifact@v4
+        with:
+          name: w450h1-${{ matrix.id }}
+          path: /tmp/results/*.json
+          retention-days: 1
+          if-no-files-found: error
+
+  aggregate:
+    needs: translate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download all shard results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: w450h1-s*
+          path: /tmp/all
+          merge-multiple: true
+
+      - name: Verify aggregate
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          import json,glob,os,hashlib
+          files=sorted(glob.glob('/tmp/all/*.json'))
+          assert len(files)==92, len(files)
+          locales=[]
+          total=0
+          failures=0
+          for f in files:
+              p=json.load(open(f,encoding='utf-8'))
+              locales.append(p['locale'])
+              total += len(p['records'])
+              failures += len(p['protected_token_failures'])
+          assert len(set(locales))==92
+          assert total==97060
+          manifest={'locale_count':92,'row_count':total,'protected_token_failures':failures,'locales':locales}
+          json.dump(manifest,open('/tmp/all/MANIFEST.json','w'),ensure_ascii=False,indent=2)
+          print(manifest)
+          PY
+          cd /tmp/all
+          sha256sum *.json > SHA256SUMS.txt
+
+      - name: Upload complete NLLB result bank
+        uses: actions/upload-artifact@v4
+        with:
+          name: w450h1-nllb-results-92-locales
+          path: /tmp/all
+          retention-days: 1
+          if-no-files-found: error
